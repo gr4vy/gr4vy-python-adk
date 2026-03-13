@@ -90,7 +90,7 @@ def create_purchase(
     total_amount = unit_amount * quantity
 
     gr4vy_id = os.environ.get("GR4VY_ID")
-    private_key = os.environ.get("GR4VY_PRIVATE_KEY"))
+    private_key = os.environ.get("GR4VY_PRIVATE_KEY")
     merchant_account_id = os.environ.get("GR4VY_MERCHANT_ACCOUNT_ID")
 
     if not gr4vy_id or not private_key:
