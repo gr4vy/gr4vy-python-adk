@@ -1,0 +1,138 @@
+import os
+import uuid
+from datetime import datetime, timezone
+
+from gr4vy import Gr4vy
+from gr4vy import auth
+
+from cards import get_card_by_id
+from products import get_product_by_id
+
+# In-memory store for pending tokens awaiting 2FA verification
+_pending_tokens: dict[str, dict] = {}
+
+
+def generate_token(card_id: str) -> dict:
+    """Generate a one-time payment token for a card and trigger mock 2FA.
+
+    Returns a token ID and a mock 2FA code (in production, this would be
+    sent via SMS/email — here we return it directly for demo purposes).
+    """
+    card = get_card_by_id(card_id)
+    if not card:
+        raise ValueError(f"Card not found: {card_id}")
+
+    token_id = f"tok_{uuid.uuid4().hex[:16]}"
+
+    _pending_tokens[token_id] = {
+        "card_id": card_id,
+        "verified": False,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+
+    return {
+        "token_id": token_id,
+        "card": f"{card['brand']} ending in {card['last_four']}",
+        "message": "A 2FA verification code has been sent to your phone. Please provide the 6-digit code to proceed.",
+    }
+
+
+def verify_token(token_id: str, verification_code: str) -> dict:
+    """Verify the 2FA code for a payment token."""
+    token_data = _pending_tokens.get(token_id)
+    if not token_data:
+        raise ValueError(f"Token not found or expired: {token_id}")
+
+    if token_data["verified"]:
+        raise ValueError("Token already verified")
+
+    if not (len(verification_code) == 6 and verification_code.isdigit()):
+        raise ValueError("Verification code must be exactly 6 digits")
+
+    if verification_code == "123456":
+        raise ValueError("Invalid verification code")
+
+    token_data["verified"] = True
+
+    return {
+        "token_id": token_id,
+        "status": "verified",
+        "message": "2FA verified. Token is ready for purchase.",
+    }
+
+
+def create_purchase(
+    token_id: str,
+    product_id: str,
+    quantity: int = 1,
+    currency: str = "USD",
+) -> dict:
+    """Create a transaction via Gr4vy using a verified payment token."""
+    token_data = _pending_tokens.get(token_id)
+    if not token_data:
+        raise ValueError(f"Token not found or expired: {token_id}")
+
+    if not token_data["verified"]:
+        raise ValueError("Token has not been verified via 2FA")
+
+    product = get_product_by_id(product_id)
+    if not product:
+        raise ValueError(f"Product not found: {product_id}")
+
+    if quantity < 1:
+        raise ValueError("Quantity must be at least 1")
+
+    card = get_card_by_id(token_data["card_id"])
+    if not card:
+        raise ValueError("Card associated with token not found")
+
+    unit_amount = int(product["price"] * 100)  # Convert to cents
+    total_amount = unit_amount * quantity
+
+    gr4vy_id = os.environ.get("GR4VY_ID")
+    private_key = os.environ.get("GR4VY_PRIVATE_KEY"))
+    merchant_account_id = os.environ.get("GR4VY_MERCHANT_ACCOUNT_ID")
+
+    if not gr4vy_id or not private_key:
+        raise ValueError("GR4VY_ID and GR4VY_PRIVATE_KEY must be set")
+
+    gr4vy_client = Gr4vy(
+        id=gr4vy_id,
+        server="sandbox",
+        merchant_account_id=merchant_account_id,
+        bearer_auth=auth.with_token(private_key),
+    )
+
+    expiration_date = f"{card['expiry_month']:02d}/{card['expiry_year'] % 100:02d}"
+
+    res = gr4vy_client.transactions.create(
+        amount=total_amount,
+        currency=currency,
+        intent="capture",
+        metadata={"api_caller": "agent"},
+        payment_method={
+            "expiration_date": expiration_date,
+            "number": card["number"],
+            "method": "card",
+            "security_code": card["cvv"],
+        },
+        cart_items=[
+            {
+                "name": product["name"],
+                "quantity": quantity,
+                "unit_amount": unit_amount,
+            }
+        ]
+    )
+
+    # Clean up used token
+    del _pending_tokens[token_id]
+
+    return {
+        "transaction_id": res.id,
+        "status": res.status,
+        "amount": f"${total_amount / 100:.2f}",
+        "product": product["name"],
+        "quantity": quantity,
+        "card": f"{card['brand']} ending in {card['last_four']}",
+    }
