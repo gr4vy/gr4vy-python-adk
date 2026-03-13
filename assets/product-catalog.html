@@ -54,67 +54,30 @@
   .qty-btn:hover { background: #edf5ed; }
   .qty-num { font-size: 13px; font-weight: 700; min-width: 16px; text-align: center; color: #1a5c2a; }
 
-  /* Cart bar */
-  .cart-bar {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    background: #1a5c2a; color: white; padding: 14px 20px;
+  /* Cart section (inline, below the grid) */
+  .cart-section {
+    margin-top: 24px; background: white; border-radius: 16px;
+    border: 1.5px solid #e2ece2; overflow: hidden;
+  }
+  .cart-header {
     display: flex; justify-content: space-between; align-items: center;
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
-    transform: translateY(100%); transition: transform 0.3s ease;
-    z-index: 100; cursor: pointer;
+    padding: 16px 20px; background: #1a5c2a; color: white;
   }
-  .cart-bar.visible { transform: translateY(0); }
-  .cart-bar-left { display: flex; align-items: center; gap: 10px; }
-  .cart-bar-icon { font-size: 20px; }
-  .cart-bar-info { font-size: 14px; font-weight: 500; }
-  .cart-bar-total { font-weight: 700; }
-  .cart-bar-chevron { font-size: 18px; transition: transform 0.3s; }
-  .cart-bar.expanded .cart-bar-chevron { transform: rotate(180deg); }
-
-  /* Cart panel overlay */
-  .cart-overlay {
-    position: fixed; inset: 0; background: rgba(0,0,0,0.3);
-    z-index: 99; opacity: 0; pointer-events: none;
-    transition: opacity 0.3s;
-  }
-  .cart-overlay.visible { opacity: 1; pointer-events: auto; }
-
-  /* Cart panel */
-  .cart-panel {
-    position: fixed; bottom: 0; left: 0; right: 0;
-    background: white; border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 30px rgba(0,0,0,0.15);
-    z-index: 101; transform: translateY(100%);
-    transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
-    max-height: 75vh; display: flex; flex-direction: column;
-  }
-  .cart-panel.visible { transform: translateY(0); }
-
-  .cart-panel-header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 18px 20px 12px; border-bottom: 1px solid #e2ece2;
-    flex-shrink: 0;
-  }
-  .cart-panel-title { font-size: 18px; font-weight: 700; color: #1a2e1a; }
-  .cart-panel-close {
-    width: 32px; height: 32px; border-radius: 50%; border: none;
-    background: #f0f4f0; color: #6b7b6b; font-size: 18px;
-    cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: background 0.2s;
-  }
-  .cart-panel-close:hover { background: #e2ece2; }
-
-  .cart-items {
-    flex: 1; overflow-y: auto; padding: 8px 20px;
-    -webkit-overflow-scrolling: touch;
+  .cart-header-left { display: flex; align-items: center; gap: 10px; }
+  .cart-header-icon { font-size: 20px; }
+  .cart-header-title { font-size: 16px; font-weight: 700; }
+  .cart-header-badge {
+    background: rgba(255,255,255,0.2); font-size: 12px; font-weight: 600;
+    padding: 2px 10px; border-radius: 12px;
   }
 
+  .cart-items { padding: 0; }
   .cart-item {
     display: flex; align-items: center; gap: 12px;
-    padding: 14px 0; border-bottom: 1px solid #f0f4f0;
+    padding: 14px 20px; border-bottom: 1px solid #f0f4f0;
   }
   .cart-item:last-child { border-bottom: none; }
-  .cart-item-icon { font-size: 28px; flex-shrink: 0; }
+  .cart-item-icon { font-size: 26px; flex-shrink: 0; }
   .cart-item-details { flex: 1; min-width: 0; }
   .cart-item-name { font-size: 14px; font-weight: 600; color: #1a2e1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cart-item-price { font-size: 12px; color: #6b9b6b; margin-top: 1px; }
@@ -140,7 +103,6 @@
 
   .cart-footer {
     border-top: 1.5px solid #e2ece2; padding: 16px 20px;
-    flex-shrink: 0;
   }
   .cart-total-row {
     display: flex; justify-content: space-between; align-items: center;
@@ -167,34 +129,7 @@
   <div class="filters" id="filters"></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" style="display:none">No products found.</div>
-
-  <!-- Cart bar (collapsed) -->
-  <div class="cart-bar" id="cartBar" onclick="toggleCart()">
-    <div class="cart-bar-left">
-      <span class="cart-bar-icon">&#128722;</span>
-      <span class="cart-bar-info" id="cartInfo"></span>
-    </div>
-    <span class="cart-bar-chevron">&#9650;</span>
-  </div>
-
-  <!-- Cart overlay -->
-  <div class="cart-overlay" id="cartOverlay" onclick="toggleCart()"></div>
-
-  <!-- Cart panel (expanded) -->
-  <div class="cart-panel" id="cartPanel">
-    <div class="cart-panel-header">
-      <span class="cart-panel-title">Your Cart</span>
-      <button class="cart-panel-close" onclick="toggleCart()">&times;</button>
-    </div>
-    <div class="cart-items" id="cartItems"></div>
-    <div class="cart-footer" id="cartFooter">
-      <div class="cart-total-row">
-        <span class="cart-total-label">Total</span>
-        <span class="cart-total-amount" id="cartTotalAmount"></span>
-      </div>
-      <button class="checkout-btn" onclick="doCheckout()">Proceed to Checkout</button>
-    </div>
-  </div>
+  <div id="cartSection"></div>
 
 <script>
 var ICONS = {
@@ -204,9 +139,8 @@ var ICONS = {
 };
 
 var products = [];
-var cart = {};  // { productId: quantity }
+var cart = {};
 var activeFilter = "All";
-var cartOpen = false;
 
 function getCartTotal() {
   var total = 0;
@@ -232,35 +166,17 @@ function getCartItems() {
   return items;
 }
 
-function toggleCart() {
-  cartOpen = !cartOpen;
-  document.getElementById("cartPanel").classList.toggle("visible", cartOpen);
-  document.getElementById("cartOverlay").classList.toggle("visible", cartOpen);
-  document.getElementById("cartBar").classList.toggle("expanded", cartOpen);
-  if (cartOpen) renderCartPanel();
-}
+function renderCart() {
+  var section = document.getElementById("cartSection");
+  var items = getCartItems();
 
-function renderCartBar() {
-  var bar = document.getElementById("cartBar");
-  var info = document.getElementById("cartInfo");
-  var count = getCartCount();
-  if (count === 0) {
-    bar.classList.remove("visible");
-    document.body.style.paddingBottom = "16px";
-    if (cartOpen) toggleCart();
+  if (items.length === 0) {
+    section.innerHTML = "";
     return;
   }
-  bar.classList.add("visible");
-  document.body.style.paddingBottom = "64px";
-  info.innerHTML = "<span>" + count + " item" + (count !== 1 ? "s" : "") +
-    "</span> &middot; <span class='cart-bar-total'>$" + getCartTotal().toFixed(2) + "</span>";
-}
 
-function renderCartPanel() {
-  var items = getCartItems();
-  var container = document.getElementById("cartItems");
-
-  container.innerHTML = items.map(function(item) {
+  var count = getCartCount();
+  var itemsHtml = items.map(function(item) {
     var icon = ICONS[item.id] || "\uD83C\uDF31";
     var subtotal = (item.price * item.quantity).toFixed(2);
     return '<div class="cart-item">' +
@@ -279,7 +195,24 @@ function renderCartPanel() {
     '</div>';
   }).join("");
 
-  document.getElementById("cartTotalAmount").textContent = "$" + getCartTotal().toFixed(2);
+  section.innerHTML =
+    '<div class="cart-section">' +
+      '<div class="cart-header">' +
+        '<div class="cart-header-left">' +
+          '<span class="cart-header-icon">&#128722;</span>' +
+          '<span class="cart-header-title">Your Cart</span>' +
+        '</div>' +
+        '<span class="cart-header-badge">' + count + ' item' + (count !== 1 ? 's' : '') + '</span>' +
+      '</div>' +
+      '<div class="cart-items">' + itemsHtml + '</div>' +
+      '<div class="cart-footer">' +
+        '<div class="cart-total-row">' +
+          '<span class="cart-total-label">Total</span>' +
+          '<span class="cart-total-amount">$' + getCartTotal().toFixed(2) + '</span>' +
+        '</div>' +
+        '<button class="checkout-btn" onclick="doCheckout()">Proceed to Checkout</button>' +
+      '</div>' +
+    '</div>';
 }
 
 function renderProductGrid() {
@@ -346,16 +279,14 @@ function changeQty(productId, delta) {
   }
   saveState();
   renderProductGrid();
-  renderCartBar();
-  if (cartOpen) renderCartPanel();
+  renderCart();
 }
 
 function removeItem(productId) {
   delete cart[productId];
   saveState();
   renderProductGrid();
-  renderCartBar();
-  if (cartOpen) renderCartPanel();
+  renderCart();
 }
 
 function doCheckout() {
@@ -384,14 +315,13 @@ function onToolResult(data) {
   if (data.products) {
     products = data.products;
   }
-  // Restore cart from widget state
   if (window.openai && window.openai.widgetState && window.openai.widgetState.cart) {
     cart = window.openai.widgetState.cart;
   }
   var categories = products.map(function(p) { return p.category; }).filter(function(v, i, a) { return a.indexOf(v) === i; });
   renderFilters(categories);
   renderProductGrid();
-  renderCartBar();
+  renderCart();
 }
 
 // MCP Apps bridge
@@ -404,7 +334,6 @@ window.addEventListener("message", function(ev) {
   }
 });
 
-// Check window.openai for initial data
 function checkOpenAI() {
   if (window.openai && window.openai.toolOutput) {
     onToolResult(window.openai.toolOutput);
