@@ -1,15 +1,18 @@
+import os
 from datetime import datetime, timezone
 
 from google.cloud import firestore
 
 _db = None
 
+FIRESTORE_PROJECT = os.environ.get("FIRESTORE_PROJECT", "agentic-7125")
+
 
 def get_db() -> firestore.Client:
     """Return a singleton Firestore client."""
     global _db
     if _db is None:
-        _db = firestore.Client()
+        _db = firestore.Client(project=FIRESTORE_PROJECT)
     return _db
 
 
