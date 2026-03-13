@@ -292,12 +292,17 @@ function removeItem(productId) {
 function doCheckout() {
   var items = getCartItems();
   var summary = items.map(function(i) { return i.quantity + "x " + i.name; }).join(", ");
+  var itemsJson = JSON.stringify(items.map(function(i) {
+    return { product_id: i.id, name: i.name, price: i.price, quantity: i.quantity };
+  }));
   window.parent.postMessage({
     jsonrpc: "2.0",
     method: "ui/message",
     params: {
       role: "user",
-      content: [{ type: "text", text: "I'd like to checkout with: " + summary + ". Total: $" + getCartTotal().toFixed(2) }]
+      content: [{ type: "text", text: "Please start checkout for: " + summary +
+        ". Total: $" + getCartTotal().toFixed(2) +
+        "\n\nCart items: " + itemsJson }]
     }
   }, "*");
 }

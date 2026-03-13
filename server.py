@@ -56,9 +56,11 @@ class PatchedGoogleProvider(GoogleProvider):
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 CATALOG_HTML = (ASSETS_DIR / "product-catalog.html").read_text(encoding="utf-8")
 CART_HTML = (ASSETS_DIR / "shopping-cart.html").read_text(encoding="utf-8")
+CHECKOUT_HTML = (ASSETS_DIR / "checkout.html").read_text(encoding="utf-8")
 
 CATALOG_URI = "ui://widget/product-catalog.html"
 CART_URI = "ui://widget/shopping-cart.html"
+CHECKOUT_URI = "ui://widget/checkout.html"
 WIDGET_MIME = "text/html+skybridge"
 
 # Google OAuth proxy — acts as the authorization server for ChatGPT.
@@ -101,6 +103,12 @@ def catalog_widget() -> str:
 def cart_widget() -> str:
     """Shopping cart widget markup."""
     return CART_HTML
+
+
+@mcp.resource(CHECKOUT_URI, mime_type=WIDGET_MIME)
+def checkout_widget() -> str:
+    """Checkout widget markup."""
+    return CHECKOUT_HTML
 
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
@@ -174,6 +182,44 @@ def show_cart(items: list[dict]) -> ToolResult:
         meta={
             "openai/outputTemplate": CART_URI,
             "openai/toolInvocation/invoked": "Shopping cart ready",
+        },
+    )
+
+
+@mcp.tool(
+    meta={
+        "openai/outputTemplate": CHECKOUT_URI,
+        "openai/toolInvocation/invoking": "Preparing checkout...",
+        "openai/toolInvocation/invoked": "Checkout ready",
+    },
+)
+def start_checkout(items: list[dict]) -> ToolResult:
+    """Start the checkout process. Shows order summary and saved payment cards.
+
+    This should be called when the user wants to pay for items in their cart.
+    The user will select a card in the checkout widget and confirm payment.
+
+    Args:
+        items: List of cart items, each with product_id, name, price, and quantity.
+    """
+    email = _get_email()
+    cards = get_cards(email)
+
+    # Fall back to mock cards if user has none in DB yet
+    if not cards:
+        cards = [
+            {"id": "card-1", "brand": "Visa", "last_four": "1111",
+             "expiry_month": 12, "expiry_year": 2034},
+            {"id": "card-2", "brand": "Mastercard", "last_four": "4444",
+             "expiry_month": 11, "expiry_year": 2033},
+        ]
+
+    return ToolResult(
+        content=[TextContent(type="text", text=f"Checkout with {len(items)} item(s), {len(cards)} card(s) available")],
+        structured_content={"items": items, "cards": cards},
+        meta={
+            "openai/outputTemplate": CHECKOUT_URI,
+            "openai/toolInvocation/invoked": "Checkout ready",
         },
     )
 

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f8faf8;
+    color: #1a2e1a;
+    padding: 16px;
+  }
+  .header { margin-bottom: 20px; }
+  .header h1 { font-size: 20px; font-weight: 700; color: #1a5c2a; margin-bottom: 4px; }
+  .header p { font-size: 13px; color: #6b7b6b; }
+
+  /* Order summary */
+  .section-title {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px; color: #6b9b6b; margin-bottom: 10px;
+  }
+  .order-items {
+    background: white; border-radius: 12px; border: 1.5px solid #e2ece2;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .order-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid #f0f4f0;
+  }
+  .order-item:last-child { border-bottom: none; }
+  .order-item-left { display: flex; align-items: center; gap: 10px; }
+  .order-item-qty {
+    background: #edf5ed; color: #1a5c2a; font-size: 12px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px; min-width: 28px; text-align: center;
+  }
+  .order-item-name { font-size: 14px; font-weight: 500; color: #1a2e1a; }
+  .order-item-price { font-size: 14px; font-weight: 600; color: #1a5c2a; }
+  .order-total {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; background: #f0f7f0; border-top: 1.5px solid #e2ece2;
+  }
+  .order-total-label { font-size: 15px; font-weight: 600; color: #1a2e1a; }
+  .order-total-amount { font-size: 20px; font-weight: 700; color: #1a5c2a; }
+
+  /* Card selection */
+  .cards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+  .card-option {
+    display: flex; align-items: center; gap: 14px;
+    background: white; border-radius: 12px; border: 1.5px solid #e2ece2;
+    padding: 14px 16px; cursor: pointer; transition: all 0.2s;
+  }
+  .card-option:hover { border-color: #9bc09b; }
+  .card-option.selected { border-color: #1a5c2a; background: #f0f7f0; }
+  .card-radio {
+    width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c8dcc8;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: border-color 0.2s;
+  }
+  .card-option.selected .card-radio { border-color: #1a5c2a; }
+  .card-radio-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: transparent; transition: background 0.2s;
+  }
+  .card-option.selected .card-radio-dot { background: #1a5c2a; }
+  .card-info { flex: 1; }
+  .card-brand { font-size: 14px; font-weight: 600; color: #1a2e1a; }
+  .card-number { font-size: 12px; color: #6b9b6b; margin-top: 2px; }
+  .card-logo {
+    font-size: 28px; flex-shrink: 0;
+  }
+
+  /* Pay button */
+  .pay-btn {
+    width: 100%; padding: 16px; border-radius: 12px; border: none;
+    background: #1a5c2a; color: white; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .pay-btn:hover { background: #14461f; }
+  .pay-btn:active { transform: scale(0.98); }
+  .pay-btn:disabled {
+    background: #c8dcc8; cursor: not-allowed; transform: none;
+  }
+
+  .secure-note {
+    text-align: center; margin-top: 12px; font-size: 12px; color: #7a8a7a;
+  }
+
+  .empty { text-align: center; padding: 40px; color: #7a8a7a; }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script>
+var items = [];
+var cards = [];
+var selectedCardId = null;
+
+function getTotal() {
+  return items.reduce(function(sum, item) {
+    return sum + (item.price * item.quantity);
+  }, 0);
+}
+
+function render() {
+  var app = document.getElementById("app");
+
+  if (items.length === 0) {
+    app.innerHTML = '<div class="empty"><p>No items to checkout.</p></div>';
+    return;
+  }
+
+  var itemsHtml = items.map(function(item) {
+    var subtotal = (item.price * item.quantity).toFixed(2);
+    return '<div class="order-item">' +
+      '<div class="order-item-left">' +
+        '<span class="order-item-qty">' + item.quantity + 'x</span>' +
+        '<span class="order-item-name">' + item.name + '</span>' +
+      '</div>' +
+      '<span class="order-item-price">$' + subtotal + '</span>' +
+    '</div>';
+  }).join("");
+
+  var cardsHtml = cards.map(function(card) {
+    var sel = card.id === selectedCardId ? " selected" : "";
+    var logo = card.brand === "Visa" ? "\uD83D\uDCB3" : "\uD83D\uDCB3";
+    return '<div class="card-option' + sel + '" onclick="selectCard(\'' + card.id + '\')">' +
+      '<div class="card-radio"><div class="card-radio-dot"></div></div>' +
+      '<div class="card-info">' +
+        '<div class="card-brand">' + card.brand + '</div>' +
+        '<div class="card-number">\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 ' + card.last_four + '</div>' +
+      '</div>' +
+      '<div class="card-logo">' + logo + '</div>' +
+    '</div>';
+  }).join("");
+
+  var total = getTotal();
+  var btnDisabled = selectedCardId ? "" : " disabled";
+
+  app.innerHTML =
+    '<div class="header">' +
+      '<h1>Checkout</h1>' +
+      '<p>Review your order and select a payment method</p>' +
+    '</div>' +
+    '<div class="section-title">Order Summary</div>' +
+    '<div class="order-items">' +
+      itemsHtml +
+      '<div class="order-total">' +
+        '<span class="order-total-label">Total</span>' +
+        '<span class="order-total-amount">$' + total.toFixed(2) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="section-title">Payment Method</div>' +
+    '<div class="cards">' + cardsHtml + '</div>' +
+    '<button class="pay-btn"' + btnDisabled + ' onclick="pay()">Pay $' + total.toFixed(2) + '</button>' +
+    '<div class="secure-note">\uD83D\uDD12 Secured by Gr4vy</div>';
+}
+
+function selectCard(cardId) {
+  selectedCardId = cardId;
+  render();
+}
+
+function pay() {
+  if (!selectedCardId) return;
+  var card = cards.find(function(c) { return c.id === selectedCardId; });
+  if (!card) return;
+
+  var orderSummary = items.map(function(i) {
+    return i.quantity + "x " + i.name;
+  }).join(", ");
+
+  window.parent.postMessage({
+    jsonrpc: "2.0",
+    method: "ui/message",
+    params: {
+      role: "user",
+      content: [{
+        type: "text",
+        text: "Please complete checkout using " + card.brand + " ending in " + card.last_four +
+          " (card_id: " + card.id + ") for: " + orderSummary +
+          ". Total: $" + getTotal().toFixed(2)
+      }]
+    }
+  }, "*");
+}
+
+function onToolResult(data) {
+  if (!data) return;
+  if (data.items) items = data.items;
+  if (data.cards) cards = data.cards;
+  if (cards.length === 1) selectedCardId = cards[0].id;
+  render();
+}
+
+// MCP Apps bridge
+window.addEventListener("message", function(ev) {
+  if (ev.source !== window.parent) return;
+  var msg = ev.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.method === "ui/notifications/tool-result") {
+    onToolResult(msg.params && msg.params.structuredContent);
+  }
+});
+
+function checkOpenAI() {
+  if (window.openai && window.openai.toolOutput) {
+    onToolResult(window.openai.toolOutput);
+  } else {
+    setTimeout(checkOpenAI, 100);
+  }
+}
+checkOpenAI();
+</script>
+</body>
+</html>
