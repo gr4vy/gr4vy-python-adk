@@ -178,6 +178,10 @@ function pay() {
     return i.quantity + "x " + i.name;
   }).join(", ");
 
+  var itemsJson = JSON.stringify(items.map(function(i) {
+    return { product_id: i.product_id, name: i.name, price: i.price, quantity: i.quantity };
+  }));
+
   window.parent.postMessage({
     jsonrpc: "2.0",
     method: "ui/message",
@@ -185,9 +189,9 @@ function pay() {
       role: "user",
       content: [{
         type: "text",
-        text: "Please complete checkout using " + card.brand + " ending in " + card.last_four +
-          " (card_id: " + card.id + ") for: " + orderSummary +
-          ". Total: $" + getTotal().toFixed(2)
+        text: "Process payment with the pay tool using card_id: " + card.id +
+          " for items: " + itemsJson +
+          "\n\nOrder: " + orderSummary + ". Total: $" + getTotal().toFixed(2)
       }]
     }
   }, "*");

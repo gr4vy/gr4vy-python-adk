@@ -5,9 +5,13 @@ from datetime import datetime, timezone
 from gr4vy import Gr4vy
 from gr4vy import auth
 
+import logging
+
 from cards import get_card_by_id
 from firebase_client import ensure_user_exists
 from products import get_product_by_id
+
+logger = logging.getLogger(__name__)
 
 # In-memory store for pending tokens awaiting 2FA verification
 _pending_tokens: dict[str, dict] = {}
@@ -143,5 +147,96 @@ def create_purchase(
         "amount": f"${total_amount / 100:.2f}",
         "product": product["name"],
         "quantity": quantity,
+        "card": f"{card['brand']} ending in {card['last_four']}",
+    }
+
+
+def process_payment(
+    email: str,
+    card_id: str,
+    items: list[dict],
+    currency: str = "USD",
+) -> dict:
+    """Process payment in a single step (used by checkout widget).
+
+    Args:
+        email: Authenticated user's email.
+        card_id: ID of the card to charge.
+        items: List of cart items with product_id, name, price, quantity.
+        currency: Currency code.
+
+    Returns:
+        Transaction result from Gr4vy.
+    """
+    card = get_card_by_id(email, card_id)
+    if not card:
+        raise ValueError(f"Card not found: {card_id}")
+
+    user = ensure_user_exists(email)
+    buyer_id = user.get("buyer_id")
+    if not buyer_id:
+        raise ValueError("No buyer_id configured for this user")
+
+    # Build cart items and compute total
+    cart_items = []
+    total_amount = 0
+    for item in items:
+        product = get_product_by_id(item["product_id"])
+        if not product:
+            raise ValueError(f"Product not found: {item['product_id']}")
+        qty = item.get("quantity", 1)
+        unit_amount = int(product["price"] * 100)
+        cart_items.append({
+            "name": product["name"],
+            "quantity": qty,
+            "unit_amount": unit_amount,
+        })
+        total_amount += unit_amount * qty
+
+    if total_amount <= 0:
+        raise ValueError("Cart is empty")
+
+    gr4vy_id = os.environ.get("GR4VY_ID")
+    private_key = os.environ.get("GR4VY_PRIVATE_KEY")
+    merchant_account_id = os.environ.get("GR4VY_MERCHANT_ACCOUNT_ID")
+
+    if not gr4vy_id or not private_key:
+        raise ValueError("GR4VY_ID and GR4VY_PRIVATE_KEY must be set")
+
+    gr4vy_client = Gr4vy(
+        id=gr4vy_id,
+        server="sandbox",
+        merchant_account_id=merchant_account_id,
+        bearer_auth=auth.with_token(private_key),
+    )
+
+    expiration_date = f"{card['expiry_month']:02d}/{card['expiry_year'] % 100:02d}"
+
+    logger.info(
+        "Processing payment: buyer=%s, card=%s %s, amount=%d %s, items=%d",
+        buyer_id, card.get("brand"), card.get("last_four"),
+        total_amount, currency, len(cart_items),
+    )
+
+    res = gr4vy_client.transactions.create(
+        amount=total_amount,
+        currency=currency,
+        intent="capture",
+        metadata={"api_caller": "agent"},
+        buyer_id=buyer_id,
+        payment_method={
+            "expiration_date": expiration_date,
+            "number": card["number"],
+            "method": "card",
+            "security_code": card["cvv"],
+        },
+        cart_items=cart_items,
+    )
+
+    return {
+        "transaction_id": res.id,
+        "status": res.status,
+        "amount": f"${total_amount / 100:.2f}",
+        "items": [ci["name"] for ci in cart_items],
         "card": f"{card['brand']} ending in {card['last_four']}",
     }

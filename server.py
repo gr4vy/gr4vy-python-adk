@@ -20,7 +20,7 @@ logging.getLogger("mcp").setLevel(logging.DEBUG)
 from cards import get_cards
 from firebase_client import ensure_user_exists
 from products import get_products
-from purchases import create_purchase, generate_token, verify_token
+from purchases import create_purchase, generate_token, process_payment, verify_token
 
 load_dotenv()
 
@@ -222,6 +222,24 @@ def start_checkout(items: list[dict]) -> ToolResult:
             "openai/toolInvocation/invoked": "Checkout ready",
         },
     )
+
+
+@mcp.tool
+def pay(card_id: str, items: list[dict]) -> dict:
+    """Process payment for cart items using the selected card.
+
+    Called after the user selects a card in the checkout widget.
+    Charges the card via Gr4vy in a single step.
+
+    Args:
+        card_id: The ID of the card to charge (e.g. "card-1").
+        items: List of cart items, each with product_id, name, price, and quantity.
+    """
+    email = _get_email()
+    try:
+        return process_payment(email, card_id, items, currency="USD")
+    except ValueError as e:
+        return {"status": "error", "message": str(e)}
 
 
 @mcp.tool
