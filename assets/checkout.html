@@ -167,6 +167,13 @@ function pay() {
   var card = cards.find(function(c) { return c.id === selectedCardId; });
   if (!card) return;
 
+  // Disable button and show processing state
+  var btn = document.querySelector(".pay-btn");
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "Processing...";
+  }
+
   var orderSummary = items.map(function(i) {
     return i.quantity + "x " + i.name;
   }).join(", ");
@@ -190,7 +197,7 @@ function onToolResult(data) {
   if (!data) return;
   if (data.items) items = data.items;
   if (data.cards) cards = data.cards;
-  if (cards.length === 1) selectedCardId = cards[0].id;
+  if (cards.length > 0) selectedCardId = cards[0].id;
   render();
 }
 
