@@ -18,6 +18,7 @@ logging.getLogger("fastmcp").setLevel(logging.DEBUG)
 logging.getLogger("mcp").setLevel(logging.DEBUG)
 
 from cards import get_cards
+from firebase_client import ensure_user_exists
 from products import get_products
 from purchases import create_purchase, generate_token, verify_token
 
@@ -105,13 +106,17 @@ def cart_widget() -> str:
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
 def _get_email() -> str:
-    """Extract user email from the current OAuth access token."""
+    """Extract user email from the current OAuth access token.
+
+    Also ensures the user record exists in Firestore on first call.
+    """
     token = get_access_token()
     if not token:
         raise ValueError("Not authenticated")
     email = token.claims.get("email")
     if not email:
         raise ValueError("No email found in token")
+    ensure_user_exists(email)
     return email
 
 
