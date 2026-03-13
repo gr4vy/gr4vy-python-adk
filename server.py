@@ -205,15 +205,6 @@ def start_checkout(items: list[dict]) -> ToolResult:
     email = _get_email()
     cards = get_cards(email)
 
-    # Fall back to mock cards if user has none in DB yet
-    if not cards:
-        cards = [
-            {"id": "card-1", "brand": "Visa", "last_four": "1111",
-             "expiry_month": 12, "expiry_year": 2034},
-            {"id": "card-2", "brand": "Mastercard", "last_four": "4444",
-             "expiry_month": 11, "expiry_year": 2033},
-        ]
-
     return ToolResult(
         content=[TextContent(type="text", text=f"Checkout with {len(items)} item(s), {len(cards)} card(s) available")],
         structured_content={"items": items, "cards": cards},
