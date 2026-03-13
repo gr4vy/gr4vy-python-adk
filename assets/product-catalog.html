@@ -10,7 +10,6 @@
     background: #f8faf8;
     color: #1a2e1a;
     padding: 16px;
-    padding-bottom: 80px;
   }
   .header { text-align: center; margin-bottom: 20px; }
   .header h1 { font-size: 22px; font-weight: 700; color: #1a5c2a; margin-bottom: 4px; }
@@ -247,10 +246,12 @@ function renderCartBar() {
   var count = getCartCount();
   if (count === 0) {
     bar.classList.remove("visible");
+    document.body.style.paddingBottom = "16px";
     if (cartOpen) toggleCart();
     return;
   }
   bar.classList.add("visible");
+  document.body.style.paddingBottom = "64px";
   info.innerHTML = "<span>" + count + " item" + (count !== 1 ? "s" : "") +
     "</span> &middot; <span class='cart-bar-total'>$" + getCartTotal().toFixed(2) + "</span>";
 }
