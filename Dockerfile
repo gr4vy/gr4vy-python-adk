@@ -5,7 +5,7 @@ WORKDIR /app
 COPY pyproject.toml .
 RUN pip install --no-cache-dir .
 
-COPY *.py .
+COPY *.py ./
 
 EXPOSE 8000
 
