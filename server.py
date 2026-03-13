@@ -135,6 +135,7 @@ def list_products(category: Optional[str] = None) -> ToolResult:
     Args:
         category: Optional filter by category (Top Rated, Essentials, Accessories).
     """
+    _get_email()  # ensure user record exists in Firestore
     products = get_products(category)
     categories = sorted(set(p["category"] for p in products))
 
