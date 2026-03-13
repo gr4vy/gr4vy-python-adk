@@ -1,7 +1,10 @@
+import logging
 import os
 from datetime import datetime, timezone
 
 from google.cloud import firestore
+
+logger = logging.getLogger(__name__)
 
 _db = None
 
@@ -21,18 +24,25 @@ def ensure_user_exists(email: str) -> dict:
 
     Returns the user document data.
     """
-    db = get_db()
-    user_ref = db.collection("users").document(email)
-    doc = user_ref.get()
+    logger.info("ensure_user_exists called for email=%s, project=%s", email, FIRESTORE_PROJECT)
+    try:
+        db = get_db()
+        user_ref = db.collection("users").document(email)
+        doc = user_ref.get()
 
-    if doc.exists:
-        return doc.to_dict()
+        if doc.exists:
+            logger.info("User %s already exists in Firestore", email)
+            return doc.to_dict()
 
-    user_data = {
-        "email": email,
-        "buyer_id": "",
-        "cards": [],
-        "created_at": datetime.now(timezone.utc).isoformat(),
-    }
-    user_ref.set(user_data)
-    return user_data
+        user_data = {
+            "email": email,
+            "buyer_id": "",
+            "cards": [],
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        user_ref.set(user_data)
+        logger.info("Created new user document for %s", email)
+        return user_data
+    except Exception:
+        logger.exception("Failed to ensure user exists for %s", email)
+        raise

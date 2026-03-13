@@ -105,6 +105,9 @@ def cart_widget() -> str:
 
 # ── Helpers ──────────────────────────────────────────────────────────────────
 
+logger = logging.getLogger(__name__)
+
+
 def _get_email() -> str:
     """Extract user email from the current OAuth access token.
 
@@ -112,9 +115,12 @@ def _get_email() -> str:
     """
     token = get_access_token()
     if not token:
+        logger.warning("_get_email: no access token")
         raise ValueError("Not authenticated")
+    logger.info("_get_email: token claims = %s", token.claims)
     email = token.claims.get("email")
     if not email:
+        logger.warning("_get_email: no email in claims: %s", list(token.claims.keys()))
         raise ValueError("No email found in token")
     ensure_user_exists(email)
     return email
