@@ -9,6 +9,8 @@ from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.dependencies import get_access_token
 from fastmcp.tools.tool import ToolResult
 from key_value.aio.stores.memory import MemoryStore
+from mcp.server.auth.provider import AuthorizationParams, AuthorizeError
+from mcp.shared.auth import OAuthClientInformationFull
 from mcp.types import TextContent
 
 logging.basicConfig(level=logging.DEBUG)
@@ -23,6 +25,32 @@ load_dotenv()
 
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 
+
+class PatchedGoogleProvider(GoogleProvider):
+    """GoogleProvider with a workaround for the 'invalid_target' pydantic crash.
+
+    FastMCP raises AuthorizeError(error="invalid_target") when the resource
+    parameter doesn't match, but "invalid_target" isn't in the MCP SDK's
+    AuthorizationErrorCode literal, causing pydantic to crash when serializing
+    the error response.  We intercept it and re-raise as "invalid_request".
+    """
+
+    async def authorize(
+        self,
+        client: OAuthClientInformationFull,
+        params: AuthorizationParams,
+    ) -> str:
+        try:
+            return await super().authorize(client, params)
+        except AuthorizeError as e:
+            if e.error == "invalid_target":
+                raise AuthorizeError(
+                    error="invalid_request",
+                    error_description=e.error_description
+                    or "Resource does not match this server",
+                ) from e
+            raise
+
 # Load widget HTML files
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
 CATALOG_HTML = (ASSETS_DIR / "product-catalog.html").read_text(encoding="utf-8")
@@ -35,7 +63,7 @@ WIDGET_MIME = "text/html+skybridge"
 # Google OAuth proxy — acts as the authorization server for ChatGPT.
 # ChatGPT discovers this via /.well-known/oauth-protected-resource,
 # registers dynamically, then redirects the user through Google sign-in.
-auth_provider = GoogleProvider(
+auth_provider = PatchedGoogleProvider(
     client_id=os.environ["GOOGLE_CLIENT_ID"],
     client_secret=os.environ["GOOGLE_CLIENT_SECRET"],
     base_url=BASE_URL,
