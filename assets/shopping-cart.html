@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f8faf8;
+    color: #1a2e1a;
+    padding: 16px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a5c2a;
+  }
+  .header .badge {
+    background: #1a5c2a;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 12px;
+  }
+  .items {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: white;
+    border-radius: 12px;
+    border: 1.5px solid #e2ece2;
+    padding: 12px 14px;
+    transition: box-shadow 0.2s;
+  }
+  .item:hover {
+    box-shadow: 0 2px 8px rgba(26, 92, 42, 0.08);
+  }
+  .item-info {
+    flex: 1;
+  }
+  .item-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a2e1a;
+  }
+  .item-price {
+    font-size: 12px;
+    color: #6b9b6b;
+    margin-top: 2px;
+  }
+  .item-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .qty-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid #c8dcc8;
+    background: white;
+    color: #1a5c2a;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .qty-btn:hover {
+    background: #edf5ed;
+  }
+  .qty-btn:active {
+    transform: scale(0.92);
+  }
+  .qty {
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+  }
+  .item-subtotal {
+    font-size: 14px;
+    font-weight: 700;
+    color: #1a5c2a;
+    min-width: 60px;
+    text-align: right;
+  }
+  .divider {
+    border: none;
+    border-top: 1.5px solid #e2ece2;
+    margin: 4px 0;
+  }
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+  }
+  .total-label {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1a2e1a;
+  }
+  .total-amount {
+    font-size: 20px;
+    font-weight: 700;
+    color: #1a5c2a;
+  }
+  .checkout-btn {
+    width: 100%;
+    padding: 14px;
+    border-radius: 12px;
+    border: none;
+    background: #1a5c2a;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    margin-top: 8px;
+  }
+  .checkout-btn:hover {
+    background: #14461f;
+  }
+  .checkout-btn:active {
+    transform: scale(0.98);
+  }
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: #7a8a7a;
+  }
+  .empty-icon {
+    font-size: 40px;
+    margin-bottom: 12px;
+  }
+  .empty p {
+    font-size: 14px;
+  }
+  .browse-btn {
+    margin-top: 12px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1.5px solid #c8dcc8;
+    background: white;
+    color: #1a5c2a;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .browse-btn:hover {
+    background: #edf5ed;
+  }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script>
+let cartItems = [];
+
+function getTotal() {
+  return cartItems.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+}
+
+function render() {
+  const app = document.getElementById("app");
+
+  if (cartItems.length === 0) {
+    app.innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">\uD83D\uDED2</div>
+        <p>Your cart is empty</p>
+        <button class="browse-btn" onclick="browseCatalog()">Browse Products</button>
+      </div>`;
+    return;
+  }
+
+  const itemsHtml = cartItems.map((item, i) => `
+    <div class="item">
+      <div class="item-info">
+        <div class="item-name">${item.name}</div>
+        <div class="item-price">$${item.price.toFixed(2)} each</div>
+      </div>
+      <div class="item-controls">
+        <button class="qty-btn" onclick="adjustQty(${i}, -1)">\u2212</button>
+        <span class="qty">${item.quantity}</span>
+        <button class="qty-btn" onclick="adjustQty(${i}, 1)">+</button>
+      </div>
+      <div class="item-subtotal">$${(item.price * item.quantity).toFixed(2)}</div>
+    </div>
+  `).join("");
+
+  app.innerHTML = `
+    <div class="header">
+      <h1>\uD83D\uDED2 Your Cart</h1>
+      <span class="badge">${cartItems.length} item${cartItems.length !== 1 ? 's' : ''}</span>
+    </div>
+    <div class="items">${itemsHtml}</div>
+    <hr class="divider">
+    <div class="total-row">
+      <span class="total-label">Total</span>
+      <span class="total-amount">$${getTotal().toFixed(2)}</span>
+    </div>
+    <button class="checkout-btn" onclick="checkout()">Proceed to Checkout</button>`;
+}
+
+function adjustQty(index, delta) {
+  cartItems[index].quantity = Math.max(0, cartItems[index].quantity + delta);
+  if (cartItems[index].quantity === 0) {
+    cartItems.splice(index, 1);
+  }
+  saveState();
+  render();
+}
+
+function checkout() {
+  const summary = cartItems.map(i => `${i.quantity}x ${i.name}`).join(", ");
+  window.parent.postMessage({
+    jsonrpc: "2.0",
+    method: "ui/message",
+    params: {
+      role: "user",
+      content: [{
+        type: "text",
+        text: `I'd like to checkout with these items: ${summary}. Total: $${getTotal().toFixed(2)}`
+      }]
+    }
+  }, "*");
+}
+
+function browseCatalog() {
+  window.parent.postMessage({
+    jsonrpc: "2.0",
+    method: "ui/message",
+    params: {
+      role: "user",
+      content: [{
+        type: "text",
+        text: "Show me the product catalog"
+      }]
+    }
+  }, "*");
+}
+
+function saveState() {
+  try {
+    if (window.openai && window.openai.setWidgetState) {
+      window.openai.setWidgetState({ items: cartItems });
+    }
+  } catch (e) {}
+}
+
+function mergeItems(incoming) {
+  if (!Array.isArray(incoming)) return;
+  for (const item of incoming) {
+    if (!item || !item.name) continue;
+    const existing = cartItems.find(c => c.product_id === item.product_id);
+    if (existing) {
+      existing.quantity += (item.quantity || 1);
+    } else {
+      cartItems.push({
+        product_id: item.product_id || item.id,
+        name: item.name,
+        price: item.price || 0,
+        quantity: item.quantity || 1,
+      });
+    }
+  }
+}
+
+function onToolResult(data) {
+  if (!data) return;
+
+  // Restore from widget state first
+  if (window.openai && window.openai.widgetState && window.openai.widgetState.items) {
+    cartItems = window.openai.widgetState.items.map(i => ({...i}));
+  }
+
+  // Merge incoming items
+  if (data.items) {
+    mergeItems(data.items);
+  }
+
+  saveState();
+  render();
+}
+
+// MCP Apps bridge
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const msg = event.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.method === "ui/notifications/tool-result") {
+    onToolResult(msg.params?.structuredContent);
+  }
+});
+
+// Check window.openai for initial data
+function checkOpenAI() {
+  if (window.openai && window.openai.toolOutput) {
+    onToolResult(window.openai.toolOutput);
+  } else if (window.openai && window.openai.widgetState && window.openai.widgetState.items) {
+    cartItems = window.openai.widgetState.items.map(i => ({...i}));
+    render();
+  } else {
+    setTimeout(checkOpenAI, 100);
+  }
+}
+checkOpenAI();
+
+// Initial render
+render();
+</script>
+</body>
+</html>

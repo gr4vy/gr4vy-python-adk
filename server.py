@@ -1,12 +1,15 @@
 import logging
 import os
+from pathlib import Path
 from typing import Optional
 
 from dotenv import load_dotenv
 from fastmcp import FastMCP
 from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.dependencies import get_access_token
+from fastmcp.tools.tool import ToolResult
 from key_value.aio.stores.memory import MemoryStore
+from mcp.types import TextContent
 
 logging.basicConfig(level=logging.DEBUG)
 logging.getLogger("fastmcp").setLevel(logging.DEBUG)
@@ -19,6 +22,15 @@ from purchases import create_purchase, generate_token, verify_token
 load_dotenv()
 
 BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
+
+# Load widget HTML files
+ASSETS_DIR = Path(__file__).resolve().parent / "assets"
+CATALOG_HTML = (ASSETS_DIR / "product-catalog.html").read_text(encoding="utf-8")
+CART_HTML = (ASSETS_DIR / "shopping-cart.html").read_text(encoding="utf-8")
+
+CATALOG_URI = "ui://widget/product-catalog.html"
+CART_URI = "ui://widget/shopping-cart.html"
+WIDGET_MIME = "text/html+skybridge"
 
 # Google OAuth proxy — acts as the authorization server for ChatGPT.
 # ChatGPT discovers this via /.well-known/oauth-protected-resource,
@@ -48,6 +60,22 @@ auth_provider = GoogleProvider(
 mcp = FastMCP(name="Plantly", auth=auth_provider)
 
 
+# ── Widget Resources ─────────────────────────────────────────────────────────
+
+@mcp.resource(CATALOG_URI, mime_type=WIDGET_MIME)
+def catalog_widget() -> str:
+    """Product catalog widget markup."""
+    return CATALOG_HTML
+
+
+@mcp.resource(CART_URI, mime_type=WIDGET_MIME)
+def cart_widget() -> str:
+    """Shopping cart widget markup."""
+    return CART_HTML
+
+
+# ── Helpers ──────────────────────────────────────────────────────────────────
+
 def _get_email() -> str:
     """Extract user email from the current OAuth access token."""
     token = get_access_token()
@@ -59,14 +87,55 @@ def _get_email() -> str:
     return email
 
 
-@mcp.tool
-def list_products(category: Optional[str] = None) -> list[dict]:
-    """List available Plantly products.
+# ── Tools ────────────────────────────────────────────────────────────────────
+
+@mcp.tool(
+    meta={
+        "openai/outputTemplate": CATALOG_URI,
+        "openai/toolInvocation/invoking": "Loading products...",
+        "openai/toolInvocation/invoked": "Product catalog ready",
+    },
+)
+def list_products(category: Optional[str] = None) -> ToolResult:
+    """List available Plantly products and show the interactive catalog.
 
     Args:
         category: Optional filter by category (Top Rated, Essentials, Accessories).
     """
-    return get_products(category)
+    products = get_products(category)
+    categories = sorted(set(p["category"] for p in products))
+
+    return ToolResult(
+        content=[TextContent(type="text", text=f"Showing {len(products)} products")],
+        structured_content={"products": products, "categories": categories},
+        meta={
+            "openai/outputTemplate": CATALOG_URI,
+            "openai/toolInvocation/invoked": "Product catalog ready",
+        },
+    )
+
+
+@mcp.tool(
+    meta={
+        "openai/outputTemplate": CART_URI,
+        "openai/toolInvocation/invoking": "Loading cart...",
+        "openai/toolInvocation/invoked": "Shopping cart ready",
+    },
+)
+def show_cart(items: list[dict]) -> ToolResult:
+    """Show the shopping cart with the given items.
+
+    Args:
+        items: List of cart items, each with product_id, name, price, and quantity.
+    """
+    return ToolResult(
+        content=[TextContent(type="text", text=f"Cart has {len(items)} item(s)")],
+        structured_content={"items": items},
+        meta={
+            "openai/outputTemplate": CART_URI,
+            "openai/toolInvocation/invoked": "Shopping cart ready",
+        },
+    )
 
 
 @mcp.tool

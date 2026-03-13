@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f8faf8;
+    color: #1a2e1a;
+    padding: 16px;
+  }
+  .header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #1a5c2a;
+    margin-bottom: 4px;
+  }
+  .header p {
+    font-size: 13px;
+    color: #6b7b6b;
+  }
+  .filters {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+  .filter-btn {
+    padding: 6px 16px;
+    border-radius: 20px;
+    border: 1.5px solid #c8dcc8;
+    background: white;
+    color: #3a6b3a;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .filter-btn:hover {
+    background: #edf5ed;
+  }
+  .filter-btn.active {
+    background: #1a5c2a;
+    color: white;
+    border-color: #1a5c2a;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .card {
+    background: white;
+    border-radius: 14px;
+    border: 1.5px solid #e2ece2;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  .card:hover {
+    box-shadow: 0 4px 16px rgba(26, 92, 42, 0.1);
+    transform: translateY(-2px);
+  }
+  .card-icon {
+    font-size: 32px;
+    margin-bottom: 10px;
+  }
+  .card-category {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: #6b9b6b;
+    margin-bottom: 4px;
+  }
+  .card-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #1a2e1a;
+    margin-bottom: 2px;
+  }
+  .card-desc {
+    font-size: 12px;
+    color: #7a8a7a;
+    margin-bottom: 10px;
+    flex-grow: 1;
+  }
+  .card-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-price {
+    font-size: 16px;
+    font-weight: 700;
+    color: #1a5c2a;
+  }
+  .add-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: none;
+    background: #1a5c2a;
+    color: white;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .add-btn:hover {
+    background: #14461f;
+  }
+  .add-btn:active {
+    transform: scale(0.96);
+  }
+  .add-btn.added {
+    background: #6b9b6b;
+  }
+  .empty {
+    text-align: center;
+    padding: 40px;
+    color: #7a8a7a;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>Plantly</h1>
+    <p>Fresh plants & accessories for your space</p>
+  </div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">No products found.</div>
+
+<script>
+const ICONS = {
+  "aloe": "\uD83C\uDF35", "leaf": "\uD83C\uDF3F", "tree": "\uD83C\uDF33",
+  "cactus": "\uD83C\uDF35", "succulent": "\uD83E\uDEB4", "leafy": "\uD83C\uDF43",
+  "gloves": "\uD83E\uDDE4", "trowel": "\uD83E\uDEA3", "water-can": "\uD83D\uDEB0"
+};
+
+let products = [];
+let activeFilter = "All";
+
+function render() {
+  const filtered = activeFilter === "All"
+    ? products
+    : products.filter(p => p.category === activeFilter);
+
+  const grid = document.getElementById("grid");
+  const empty = document.getElementById("empty");
+
+  if (filtered.length === 0) {
+    grid.innerHTML = "";
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  grid.innerHTML = filtered.map(p => `
+    <div class="card">
+      <div class="card-icon">${ICONS[p.id] || "\uD83C\uDF31"}</div>
+      <div class="card-category">${p.category}</div>
+      <div class="card-name">${p.name}</div>
+      <div class="card-desc">${p.description}</div>
+      <div class="card-footer">
+        <span class="card-price">$${p.price.toFixed(2)}</span>
+        <button class="add-btn" onclick="addToCart('${p.id}', '${p.name}', ${p.price})">Add</button>
+      </div>
+    </div>
+  `).join("");
+}
+
+function renderFilters(categories) {
+  const container = document.getElementById("filters");
+  const all = ["All", ...categories];
+  container.innerHTML = all.map(c =>
+    `<button class="filter-btn${c === activeFilter ? ' active' : ''}"
+            onclick="setFilter('${c}')">${c}</button>`
+  ).join("");
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  renderFilters([...new Set(products.map(p => p.category))]);
+  render();
+}
+
+function addToCart(productId, name, price) {
+  const btn = event.target;
+  btn.textContent = "Added!";
+  btn.classList.add("added");
+  setTimeout(() => { btn.textContent = "Add"; btn.classList.remove("added"); }, 1200);
+
+  window.parent.postMessage({
+    jsonrpc: "2.0",
+    method: "ui/message",
+    params: {
+      role: "user",
+      content: [{
+        type: "text",
+        text: `Add 1x ${name} ($${price.toFixed(2)}) to my cart (product_id: ${productId})`
+      }]
+    }
+  }, "*");
+}
+
+// Listen for tool results from ChatGPT
+function onToolResult(data) {
+  if (!data) return;
+  products = data.products || [];
+  const categories = [...new Set(products.map(p => p.category))];
+  renderFilters(categories);
+  render();
+}
+
+// MCP Apps bridge
+window.addEventListener("message", (event) => {
+  if (event.source !== window.parent) return;
+  const msg = event.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.method === "ui/notifications/tool-result") {
+    onToolResult(msg.params?.structuredContent);
+  }
+});
+
+// Also check window.openai for initial data
+function checkOpenAI() {
+  if (window.openai && window.openai.toolOutput) {
+    onToolResult(window.openai.toolOutput);
+  } else {
+    setTimeout(checkOpenAI, 100);
+  }
+}
+checkOpenAI();
+</script>
+</body>
+</html>

@@ -6,6 +6,7 @@ COPY pyproject.toml .
 RUN pip install --no-cache-dir .
 
 COPY *.py ./
+COPY assets/ ./assets/
 
 EXPOSE 8000
 
