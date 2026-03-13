@@ -6,6 +6,7 @@ from gr4vy import Gr4vy
 from gr4vy import auth
 
 from cards import get_card_by_id
+from firebase_client import ensure_user_exists
 from products import get_product_by_id
 
 # In-memory store for pending tokens awaiting 2FA verification
@@ -83,9 +84,15 @@ def create_purchase(
     if quantity < 1:
         raise ValueError("Quantity must be at least 1")
 
-    card = get_card_by_id(token_data["email"], token_data["card_id"])
+    email = token_data["email"]
+    card = get_card_by_id(email, token_data["card_id"])
     if not card:
         raise ValueError("Card associated with token not found")
+
+    user = ensure_user_exists(email)
+    buyer_id = user.get("buyer_id")
+    if not buyer_id:
+        raise ValueError("No buyer_id configured for this user")
 
     unit_amount = int(product["price"] * 100)  # Convert to cents
     total_amount = unit_amount * quantity
@@ -111,6 +118,7 @@ def create_purchase(
         currency=currency,
         intent="capture",
         metadata={"api_caller": "agent"},
+        buyer_id=buyer_id,
         payment_method={
             "expiration_date": expiration_date,
             "number": card["number"],
