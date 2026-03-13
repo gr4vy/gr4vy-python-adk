@@ -1,43 +1,34 @@
-USER_NAME = "John Lunn"
-
-CARDS = [
-    {
-        "id": "card-1",
-        "brand": "Visa",
-        "number": "4111111111111111",
-        "last_four": "1111",
-        "expiry_month": 12,
-        "expiry_year": 2034,
-        "cvv": "123",
-    },
-    {
-        "id": "card-2",
-        "brand": "Mastercard",
-        "number": "5555555555554444",
-        "last_four": "4444",
-        "expiry_month": 11,
-        "expiry_year": 2033,
-        "cvv": "234",
-    },
-]
+from firebase_client import get_db, seed_cards_for_user
 
 
-def get_cards() -> list[dict]:
-    """Return cards with sensitive fields stripped."""
+def get_cards(email: str) -> list[dict]:
+    """Return cards for a user with sensitive fields stripped."""
+    seed_cards_for_user(email)
+    db = get_db()
+    cards_ref = db.collection("users").document(email).collection("cards")
     return [
         {
-            "id": c["id"],
-            "brand": c["brand"],
-            "last_four": c["last_four"],
-            "expiry_month": c["expiry_month"],
-            "expiry_year": c["expiry_year"],
+            "id": doc.id,
+            "brand": doc.get("brand"),
+            "last_four": doc.get("last_four"),
+            "expiry_month": doc.get("expiry_month"),
+            "expiry_year": doc.get("expiry_year"),
         }
-        for c in CARDS
+        for doc in cards_ref.stream()
     ]
 
 
-def get_card_by_id(card_id: str) -> dict | None:
-    for c in CARDS:
-        if c["id"] == card_id:
-            return c
+def get_card_by_id(email: str, card_id: str) -> dict | None:
+    """Return full card data (including sensitive fields) for internal use."""
+    seed_cards_for_user(email)
+    db = get_db()
+    doc = (
+        db.collection("users")
+        .document(email)
+        .collection("cards")
+        .document(card_id)
+        .get()
+    )
+    if doc.exists:
+        return doc.to_dict()
     return None

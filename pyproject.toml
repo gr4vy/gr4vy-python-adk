@@ -7,6 +7,7 @@ dependencies = [
     "fastmcp>=2.0.0",
     "gr4vy>=2.0.0",
     "python-dotenv>=1.0.0",
+    "google-cloud-firestore>=2.0.0",
 ]
 
 [project.scripts]

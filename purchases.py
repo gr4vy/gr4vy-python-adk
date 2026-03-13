@@ -12,19 +12,20 @@ from products import get_product_by_id
 _pending_tokens: dict[str, dict] = {}
 
 
-def generate_token(card_id: str) -> dict:
+def generate_token(email: str, card_id: str) -> dict:
     """Generate a one-time payment token for a card and trigger mock 2FA.
 
     Returns a token ID and a mock 2FA code (in production, this would be
     sent via SMS/email — here we return it directly for demo purposes).
     """
-    card = get_card_by_id(card_id)
+    card = get_card_by_id(email, card_id)
     if not card:
         raise ValueError(f"Card not found: {card_id}")
 
     token_id = f"tok_{uuid.uuid4().hex[:16]}"
 
     _pending_tokens[token_id] = {
+        "email": email,
         "card_id": card_id,
         "verified": False,
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -82,7 +83,7 @@ def create_purchase(
     if quantity < 1:
         raise ValueError("Quantity must be at least 1")
 
-    card = get_card_by_id(token_data["card_id"])
+    card = get_card_by_id(token_data["email"], token_data["card_id"])
     if not card:
         raise ValueError("Card associated with token not found")
 
