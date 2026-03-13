@@ -10,124 +10,75 @@
     background: #f8faf8;
     color: #1a2e1a;
     padding: 16px;
+    padding-bottom: 80px;
   }
-  .header {
-    text-align: center;
-    margin-bottom: 20px;
-  }
-  .header h1 {
-    font-size: 22px;
-    font-weight: 700;
-    color: #1a5c2a;
-    margin-bottom: 4px;
-  }
-  .header p {
-    font-size: 13px;
-    color: #6b7b6b;
-  }
-  .filters {
-    display: flex;
-    gap: 8px;
-    justify-content: center;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-  }
+  .header { text-align: center; margin-bottom: 20px; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #1a5c2a; margin-bottom: 4px; }
+  .header p { font-size: 13px; color: #6b7b6b; }
+  .filters { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
   .filter-btn {
-    padding: 6px 16px;
-    border-radius: 20px;
-    border: 1.5px solid #c8dcc8;
-    background: white;
-    color: #3a6b3a;
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
+    padding: 6px 16px; border-radius: 20px; border: 1.5px solid #c8dcc8;
+    background: white; color: #3a6b3a; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
   }
-  .filter-btn:hover {
-    background: #edf5ed;
-  }
-  .filter-btn.active {
-    background: #1a5c2a;
-    color: white;
-    border-color: #1a5c2a;
-  }
-  .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
-    gap: 12px;
-  }
+  .filter-btn:hover { background: #edf5ed; }
+  .filter-btn.active { background: #1a5c2a; color: white; border-color: #1a5c2a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
   .card {
-    background: white;
-    border-radius: 14px;
-    border: 1.5px solid #e2ece2;
-    padding: 16px;
-    display: flex;
-    flex-direction: column;
+    background: white; border-radius: 14px; border: 1.5px solid #e2ece2;
+    padding: 16px; display: flex; flex-direction: column;
     transition: box-shadow 0.2s, transform 0.15s;
   }
-  .card:hover {
-    box-shadow: 0 4px 16px rgba(26, 92, 42, 0.1);
-    transform: translateY(-2px);
-  }
-  .card-icon {
-    font-size: 32px;
-    margin-bottom: 10px;
-  }
-  .card-category {
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    color: #6b9b6b;
-    margin-bottom: 4px;
-  }
-  .card-name {
-    font-size: 15px;
-    font-weight: 600;
-    color: #1a2e1a;
-    margin-bottom: 2px;
-  }
-  .card-desc {
-    font-size: 12px;
-    color: #7a8a7a;
-    margin-bottom: 10px;
-    flex-grow: 1;
-  }
-  .card-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .card-price {
-    font-size: 16px;
-    font-weight: 700;
-    color: #1a5c2a;
-  }
+  .card:hover { box-shadow: 0 4px 16px rgba(26,92,42,0.1); transform: translateY(-2px); }
+  .card-icon { font-size: 32px; margin-bottom: 10px; }
+  .card-category { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6b9b6b; margin-bottom: 4px; }
+  .card-name { font-size: 15px; font-weight: 600; color: #1a2e1a; margin-bottom: 2px; }
+  .card-desc { font-size: 12px; color: #7a8a7a; margin-bottom: 10px; flex-grow: 1; }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; }
+  .card-price { font-size: 16px; font-weight: 700; color: #1a5c2a; }
+
   .add-btn {
-    padding: 6px 12px;
-    border-radius: 8px;
-    border: none;
-    background: #1a5c2a;
-    color: white;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
+    padding: 6px 12px; border-radius: 8px; border: none;
+    background: #1a5c2a; color: white; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; min-width: 64px;
   }
-  .add-btn:hover {
-    background: #14461f;
+  .add-btn:hover { background: #14461f; }
+  .add-btn:active { transform: scale(0.96); }
+  .add-btn.in-cart { background: white; color: #1a5c2a; border: 1.5px solid #1a5c2a; padding: 5px 6px; }
+
+  .qty-row { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #c8dcc8;
+    background: white; color: #1a5c2a; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; padding: 0; line-height: 1;
   }
-  .add-btn:active {
-    transform: scale(0.96);
+  .qty-btn:hover { background: #edf5ed; }
+  .qty-num { font-size: 13px; font-weight: 700; min-width: 16px; text-align: center; color: #1a5c2a; }
+
+  /* Cart bar */
+  .cart-bar {
+    position: fixed; bottom: 0; left: 0; right: 0;
+    background: #1a5c2a; color: white; padding: 14px 20px;
+    display: flex; justify-content: space-between; align-items: center;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.15);
+    transform: translateY(100%); transition: transform 0.3s ease;
+    z-index: 100;
   }
-  .add-btn.added {
-    background: #6b9b6b;
+  .cart-bar.visible { transform: translateY(0); }
+  .cart-bar-left { display: flex; align-items: center; gap: 10px; }
+  .cart-bar-icon { font-size: 20px; }
+  .cart-bar-info { font-size: 14px; font-weight: 500; }
+  .cart-bar-total { font-weight: 700; }
+  .checkout-btn {
+    padding: 8px 20px; border-radius: 10px; border: none;
+    background: white; color: #1a5c2a; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all 0.2s;
   }
-  .empty {
-    text-align: center;
-    padding: 40px;
-    color: #7a8a7a;
-  }
+  .checkout-btn:hover { background: #edf5ed; }
+  .checkout-btn:active { transform: scale(0.96); }
+
+  .empty { text-align: center; padding: 40px; color: #7a8a7a; }
 </style>
 </head>
 <body>
@@ -138,24 +89,60 @@
   <div class="filters" id="filters"></div>
   <div class="grid" id="grid"></div>
   <div class="empty" id="empty" style="display:none">No products found.</div>
+  <div class="cart-bar" id="cartBar">
+    <div class="cart-bar-left">
+      <span class="cart-bar-icon">&#128722;</span>
+      <span class="cart-bar-info" id="cartInfo"></span>
+    </div>
+    <button class="checkout-btn" onclick="doCheckout()">Checkout</button>
+  </div>
 
 <script>
-const ICONS = {
+var ICONS = {
   "aloe": "\uD83C\uDF35", "leaf": "\uD83C\uDF3F", "tree": "\uD83C\uDF33",
   "cactus": "\uD83C\uDF35", "succulent": "\uD83E\uDEB4", "leafy": "\uD83C\uDF43",
   "gloves": "\uD83E\uDDE4", "trowel": "\uD83E\uDEA3", "water-can": "\uD83D\uDEB0"
 };
 
-let products = [];
-let activeFilter = "All";
+var products = [];
+var cart = {};  // { productId: quantity }
+var activeFilter = "All";
 
-function render() {
-  const filtered = activeFilter === "All"
+function getCartTotal() {
+  var total = 0;
+  for (var id in cart) {
+    var p = products.find(function(x) { return x.id === id; });
+    if (p) total += p.price * cart[id];
+  }
+  return total;
+}
+
+function getCartCount() {
+  var count = 0;
+  for (var id in cart) count += cart[id];
+  return count;
+}
+
+function renderCartBar() {
+  var bar = document.getElementById("cartBar");
+  var info = document.getElementById("cartInfo");
+  var count = getCartCount();
+  if (count === 0) {
+    bar.classList.remove("visible");
+    return;
+  }
+  bar.classList.add("visible");
+  info.innerHTML = "<span>" + count + " item" + (count !== 1 ? "s" : "") +
+    "</span> &middot; <span class='cart-bar-total'>$" + getCartTotal().toFixed(2) + "</span>";
+}
+
+function renderProductGrid() {
+  var filtered = activeFilter === "All"
     ? products
-    : products.filter(p => p.category === activeFilter);
+    : products.filter(function(p) { return p.category === activeFilter; });
 
-  const grid = document.getElementById("grid");
-  const empty = document.getElementById("empty");
+  var grid = document.getElementById("grid");
+  var empty = document.getElementById("empty");
 
   if (filtered.length === 0) {
     grid.innerHTML = "";
@@ -164,74 +151,111 @@ function render() {
   }
   empty.style.display = "none";
 
-  grid.innerHTML = filtered.map(p => `
-    <div class="card">
-      <div class="card-icon">${ICONS[p.id] || "\uD83C\uDF31"}</div>
-      <div class="card-category">${p.category}</div>
-      <div class="card-name">${p.name}</div>
-      <div class="card-desc">${p.description}</div>
-      <div class="card-footer">
-        <span class="card-price">$${p.price.toFixed(2)}</span>
-        <button class="add-btn" onclick="addToCart('${p.id}', '${p.name}', ${p.price})">Add</button>
-      </div>
-    </div>
-  `).join("");
+  grid.innerHTML = filtered.map(function(p) {
+    var qty = cart[p.id] || 0;
+    var btnHtml;
+    if (qty > 0) {
+      btnHtml = '<div class="qty-row">' +
+        '<button class="qty-btn" onclick="changeQty(\'' + p.id + '\', -1)">\u2212</button>' +
+        '<span class="qty-num">' + qty + '</span>' +
+        '<button class="qty-btn" onclick="changeQty(\'' + p.id + '\', 1)">+</button>' +
+        '</div>';
+    } else {
+      btnHtml = '<button class="add-btn" onclick="changeQty(\'' + p.id + '\', 1)">Add</button>';
+    }
+    return '<div class="card">' +
+      '<div class="card-icon">' + (ICONS[p.id] || "\uD83C\uDF31") + '</div>' +
+      '<div class="card-category">' + p.category + '</div>' +
+      '<div class="card-name">' + p.name + '</div>' +
+      '<div class="card-desc">' + p.description + '</div>' +
+      '<div class="card-footer">' +
+        '<span class="card-price">$' + p.price.toFixed(2) + '</span>' +
+        btnHtml +
+      '</div>' +
+    '</div>';
+  }).join("");
 }
 
 function renderFilters(categories) {
-  const container = document.getElementById("filters");
-  const all = ["All", ...categories];
-  container.innerHTML = all.map(c =>
-    `<button class="filter-btn${c === activeFilter ? ' active' : ''}"
-            onclick="setFilter('${c}')">${c}</button>`
-  ).join("");
+  var container = document.getElementById("filters");
+  var all = ["All"].concat(categories);
+  container.innerHTML = all.map(function(c) {
+    return '<button class="filter-btn' + (c === activeFilter ? ' active' : '') + '" onclick="setFilter(\'' + c + '\')">' + c + '</button>';
+  }).join("");
 }
 
 function setFilter(cat) {
   activeFilter = cat;
-  renderFilters([...new Set(products.map(p => p.category))]);
-  render();
+  renderFilters([].concat(new Set(products.map(function(p) { return p.category; }))).filter(function(v, i, a) { return a.indexOf(v) === i; }));
+  renderProductGrid();
 }
 
-function addToCart(productId, name, price) {
-  const btn = event.target;
-  btn.textContent = "Added!";
-  btn.classList.add("added");
-  setTimeout(() => { btn.textContent = "Add"; btn.classList.remove("added"); }, 1200);
+function changeQty(productId, delta) {
+  var current = cart[productId] || 0;
+  var next = Math.max(0, current + delta);
+  if (next === 0) {
+    delete cart[productId];
+  } else {
+    cart[productId] = next;
+  }
+  saveState();
+  renderProductGrid();
+  renderCartBar();
+}
 
+function doCheckout() {
+  var items = [];
+  for (var id in cart) {
+    var p = products.find(function(x) { return x.id === id; });
+    if (p) {
+      items.push({ product_id: id, name: p.name, price: p.price, quantity: cart[id] });
+    }
+  }
+  var summary = items.map(function(i) { return i.quantity + "x " + i.name; }).join(", ");
   window.parent.postMessage({
     jsonrpc: "2.0",
     method: "ui/message",
     params: {
       role: "user",
-      content: [{
-        type: "text",
-        text: `Add 1x ${name} ($${price.toFixed(2)}) to my cart (product_id: ${productId})`
-      }]
+      content: [{ type: "text", text: "I'd like to checkout with: " + summary + ". Total: $" + getCartTotal().toFixed(2) }]
     }
   }, "*");
 }
 
-// Listen for tool results from ChatGPT
+function saveState() {
+  try {
+    if (window.openai && window.openai.setWidgetState) {
+      window.openai.setWidgetState({ cart: cart });
+    }
+  } catch (e) {}
+}
+
 function onToolResult(data) {
   if (!data) return;
-  products = data.products || [];
-  const categories = [...new Set(products.map(p => p.category))];
+  if (data.products) {
+    products = data.products;
+  }
+  // Restore cart from widget state
+  if (window.openai && window.openai.widgetState && window.openai.widgetState.cart) {
+    cart = window.openai.widgetState.cart;
+  }
+  var categories = products.map(function(p) { return p.category; }).filter(function(v, i, a) { return a.indexOf(v) === i; });
   renderFilters(categories);
-  render();
+  renderProductGrid();
+  renderCartBar();
 }
 
 // MCP Apps bridge
-window.addEventListener("message", (event) => {
-  if (event.source !== window.parent) return;
-  const msg = event.data;
+window.addEventListener("message", function(ev) {
+  if (ev.source !== window.parent) return;
+  var msg = ev.data;
   if (!msg || msg.jsonrpc !== "2.0") return;
   if (msg.method === "ui/notifications/tool-result") {
-    onToolResult(msg.params?.structuredContent);
+    onToolResult(msg.params && msg.params.structuredContent);
   }
 });
 
-// Also check window.openai for initial data
+// Check window.openai for initial data
 function checkOpenAI() {
   if (window.openai && window.openai.toolOutput) {
     onToolResult(window.openai.toolOutput);
