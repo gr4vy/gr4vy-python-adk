@@ -215,8 +215,14 @@ def start_checkout(items: list[dict]) -> ToolResult:
     )
 
 
-@mcp.tool
-def pay(card_id: str, items: list[dict]) -> dict:
+@mcp.tool(
+    meta={
+        "openai/outputTemplate": CHECKOUT_URI,
+        "openai/toolInvocation/invoking": "Processing payment...",
+        "openai/toolInvocation/invoked": "Payment processed",
+    },
+)
+def pay(card_id: str, items: list[dict]) -> ToolResult:
     """Process payment for cart items using the selected card.
 
     Called after the user selects a card in the checkout widget.
@@ -228,9 +234,18 @@ def pay(card_id: str, items: list[dict]) -> dict:
     """
     email = _get_email()
     try:
-        return process_payment(email, card_id, items, currency="USD")
+        result = process_payment(email, card_id, items, currency="USD")
+        return ToolResult(
+            content=[TextContent(type="text", text=f"Payment {result.get('status', 'completed')}: {result.get('amount', '')} charged to {result.get('card', '')}")],
+            structured_content={"payment_result": result},
+            meta={"openai/outputTemplate": CHECKOUT_URI},
+        )
     except ValueError as e:
-        return {"status": "error", "message": str(e)}
+        return ToolResult(
+            content=[TextContent(type="text", text=f"Payment failed: {str(e)}")],
+            structured_content={"payment_result": {"status": "error", "message": str(e)}},
+            meta={"openai/outputTemplate": CHECKOUT_URI},
+        )
 
 
 @mcp.tool

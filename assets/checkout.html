@@ -199,6 +199,30 @@ function pay() {
 
 function onToolResult(data) {
   if (!data) return;
+
+  // Handle payment result from the pay tool
+  if (data.payment_result) {
+    var r = data.payment_result;
+    var app = document.getElementById("app");
+    if (r.status === "error") {
+      app.innerHTML =
+        '<div style="text-align:center;padding:40px 20px;">' +
+          '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
+          '<h2 style="color:#dc2626;margin-bottom:8px;">Payment Failed</h2>' +
+          '<p style="color:#6b7b6b;font-size:14px;">' + (r.message || "Something went wrong") + '</p>' +
+        '</div>';
+    } else {
+      app.innerHTML =
+        '<div style="text-align:center;padding:40px 20px;">' +
+          '<div style="font-size:48px;margin-bottom:16px;">\u2705</div>' +
+          '<h2 style="color:#1a5c2a;margin-bottom:8px;">Payment Successful!</h2>' +
+          '<p style="color:#6b7b6b;font-size:14px;">' + (r.amount || "") + ' charged to ' + (r.card || "") + '</p>' +
+          (r.transaction_id ? '<p style="color:#9b9b9b;font-size:12px;margin-top:8px;">Transaction: ' + r.transaction_id + '</p>' : '') +
+        '</div>';
+    }
+    return;
+  }
+
   if (data.items) items = data.items;
   if (data.cards) cards = data.cards;
   if (cards.length > 0) selectedCardId = cards[0].id;
