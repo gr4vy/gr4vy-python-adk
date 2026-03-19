@@ -142,13 +142,9 @@ var products = [];
 var cart = {};
 var activeFilter = "All";
 
-function getCartTotal() {
-  var total = 0;
-  for (var id in cart) {
-    var p = products.find(function(x) { return x.id === id; });
-    if (p) total += p.price * cart[id];
-  }
-  return total;
+function getCartTotal(items) {
+  if (!items) items = getCartItems();
+  return items.reduce(function(sum, item) { return sum + item.price * item.quantity; }, 0);
 }
 
 function getCartCount() {
@@ -208,7 +204,7 @@ function renderCart() {
       '<div class="cart-footer">' +
         '<div class="cart-total-row">' +
           '<span class="cart-total-label">Total</span>' +
-          '<span class="cart-total-amount">$' + getCartTotal().toFixed(2) + '</span>' +
+          '<span class="cart-total-amount">$' + getCartTotal(items).toFixed(2) + '</span>' +
         '</div>' +
         '<button class="checkout-btn" onclick="doCheckout()">Proceed to Checkout</button>' +
       '</div>' +
@@ -265,7 +261,7 @@ function renderFilters(categories) {
 
 function setFilter(cat) {
   activeFilter = cat;
-  renderFilters([].concat(new Set(products.map(function(p) { return p.category; }))).filter(function(v, i, a) { return a.indexOf(v) === i; }));
+  renderFilters(products.map(function(p) { return p.category; }).filter(function(v, i, a) { return a.indexOf(v) === i; }));
   renderProductGrid();
 }
 
@@ -278,6 +274,7 @@ function changeQty(productId, delta) {
     cart[productId] = next;
   }
   saveState();
+  updateModelContext();
   renderProductGrid();
   renderCart();
 }
@@ -285,26 +282,29 @@ function changeQty(productId, delta) {
 function removeItem(productId) {
   delete cart[productId];
   saveState();
+  updateModelContext();
   renderProductGrid();
   renderCart();
 }
 
 function doCheckout() {
-  var items = getCartItems();
-  var summary = items.map(function(i) { return i.quantity + "x " + i.name; }).join(", ");
-  var itemsJson = JSON.stringify(items.map(function(i) {
+  var checkoutItems = getCartItems().map(function(i) {
     return { product_id: i.id, name: i.name, price: i.price, quantity: i.quantity };
-  }));
-  window.parent.postMessage({
-    jsonrpc: "2.0",
-    method: "ui/message",
-    params: {
-      role: "user",
-      content: [{ type: "text", text: "Please start checkout for: " + summary +
-        ". Total: $" + getCartTotal().toFixed(2) +
-        "\n\nCart items: " + itemsJson }]
-    }
-  }, "*");
+  });
+  window.openai?.sendFollowUpMessage?.({
+    prompt: "Call the start_checkout tool with these items: " + JSON.stringify(checkoutItems)
+  });
+}
+
+function updateModelContext() {
+  try {
+    var items = getCartItems();
+    window.parent.postMessage({
+      jsonrpc: "2.0",
+      method: "ui/update-model-context",
+      params: { cart: items, total: getCartTotal(items) }
+    }, "*");
+  } catch (e) {}
 }
 
 function saveState() {

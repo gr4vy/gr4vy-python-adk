@@ -231,32 +231,21 @@ function adjustQty(index, delta) {
 }
 
 function checkout() {
-  const summary = cartItems.map(i => `${i.quantity}x ${i.name}`).join(", ");
-  window.parent.postMessage({
-    jsonrpc: "2.0",
-    method: "ui/message",
-    params: {
-      role: "user",
-      content: [{
-        type: "text",
-        text: `I'd like to checkout with these items: ${summary}. Total: $${getTotal().toFixed(2)}`
-      }]
-    }
-  }, "*");
+  const items = cartItems.map(i => ({
+    product_id: i.product_id,
+    name: i.name,
+    price: i.price,
+    quantity: i.quantity,
+  }));
+  window.openai?.sendFollowUpMessage?.({
+    prompt: `Call the start_checkout tool with these items: ${JSON.stringify(items)}`
+  });
 }
 
 function browseCatalog() {
-  window.parent.postMessage({
-    jsonrpc: "2.0",
-    method: "ui/message",
-    params: {
-      role: "user",
-      content: [{
-        type: "text",
-        text: "Show me the product catalog"
-      }]
-    }
-  }, "*");
+  window.openai?.sendFollowUpMessage?.({
+    prompt: "Show me the product catalog"
+  });
 }
 
 function saveState() {

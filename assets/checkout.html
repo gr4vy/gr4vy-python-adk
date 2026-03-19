@@ -162,39 +162,36 @@ function selectCard(cardId) {
   render();
 }
 
-function pay() {
+async function pay() {
   if (!selectedCardId) return;
   var card = cards.find(function(c) { return c.id === selectedCardId; });
   if (!card) return;
 
-  // Disable button and show processing state
+  var payItems = items.map(function(i) {
+    return { product_id: i.product_id, name: i.name, price: i.price, quantity: i.quantity };
+  });
+
+  if (!window.openai?.callTool) {
+    window.openai?.sendFollowUpMessage?.({ prompt: "Process payment with card " + card.id });
+    return;
+  }
+
   var btn = document.querySelector(".pay-btn");
   if (btn) {
     btn.disabled = true;
     btn.textContent = "Processing...";
   }
 
-  var orderSummary = items.map(function(i) {
-    return i.quantity + "x " + i.name;
-  }).join(", ");
-
-  var itemsJson = JSON.stringify(items.map(function(i) {
-    return { product_id: i.product_id, name: i.name, price: i.price, quantity: i.quantity };
-  }));
-
-  window.parent.postMessage({
-    jsonrpc: "2.0",
-    method: "ui/message",
-    params: {
-      role: "user",
-      content: [{
-        type: "text",
-        text: "Process payment with the pay tool using card_id: " + card.id +
-          " for items: " + itemsJson +
-          "\n\nOrder: " + orderSummary + ". Total: $" + getTotal().toFixed(2)
-      }]
+  try {
+    var response = await window.openai.callTool("pay", { card_id: selectedCardId, items: payItems });
+    var data = typeof response === "string" ? JSON.parse(response) : (response.structuredContent || response);
+    onToolResult(data);
+  } catch (e) {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Pay $" + getTotal().toFixed(2);
     }
-  }, "*");
+  }
 }
 
 function onToolResult(data) {

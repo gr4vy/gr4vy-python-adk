@@ -134,6 +134,15 @@ def _get_email() -> str:
     return email
 
 
+def _widget_meta(template_uri: str, invoked_msg: str, email: str) -> dict:
+    return {
+        "openai/outputTemplate": template_uri,
+        "openai/toolInvocation/invoked": invoked_msg,
+        "openai/widgetSessionId": email,
+        "openai/widgetAccessible": True,
+    }
+
+
 # ── Tools ────────────────────────────────────────────────────────────────────
 
 @mcp.tool(
@@ -149,17 +158,14 @@ def list_products(category: Optional[str] = None) -> ToolResult:
     Args:
         category: Optional filter by category (Top Rated, Essentials, Accessories).
     """
-    _get_email()  # ensure user record exists in Firestore
+    email = _get_email()
     products = get_products(category)
     categories = sorted(set(p["category"] for p in products))
 
     return ToolResult(
         content=[TextContent(type="text", text=f"Showing {len(products)} products")],
         structured_content={"products": products, "categories": categories},
-        meta={
-            "openai/outputTemplate": CATALOG_URI,
-            "openai/toolInvocation/invoked": "Product catalog ready",
-        },
+        meta=_widget_meta(CATALOG_URI, "Product catalog ready", email),
     )
 
 
@@ -176,13 +182,11 @@ def show_cart(items: list[dict]) -> ToolResult:
     Args:
         items: List of cart items, each with product_id, name, price, and quantity.
     """
+    email = _get_email()
     return ToolResult(
         content=[TextContent(type="text", text=f"Cart has {len(items)} item(s)")],
         structured_content={"items": items},
-        meta={
-            "openai/outputTemplate": CART_URI,
-            "openai/toolInvocation/invoked": "Shopping cart ready",
-        },
+        meta=_widget_meta(CART_URI, "Shopping cart ready", email),
     )
 
 
@@ -208,10 +212,7 @@ def start_checkout(items: list[dict]) -> ToolResult:
     return ToolResult(
         content=[TextContent(type="text", text=f"Checkout with {len(items)} item(s), {len(cards)} card(s) available")],
         structured_content={"items": items, "cards": cards},
-        meta={
-            "openai/outputTemplate": CHECKOUT_URI,
-            "openai/toolInvocation/invoked": "Checkout ready",
-        },
+        meta=_widget_meta(CHECKOUT_URI, "Checkout ready", email),
     )
 
 
@@ -235,16 +236,18 @@ def pay(card_id: str, items: list[dict]) -> ToolResult:
     email = _get_email()
     try:
         result = process_payment(email, card_id, items, currency="USD")
+        meta = _widget_meta(CHECKOUT_URI, "Payment processed", email)
         return ToolResult(
             content=[TextContent(type="text", text=f"Payment {result.get('status', 'completed')}: {result.get('amount', '')} charged to {result.get('card', '')}")],
             structured_content={"payment_result": result},
-            meta={"openai/outputTemplate": CHECKOUT_URI},
+            meta=meta,
         )
     except ValueError as e:
+        meta = _widget_meta(CHECKOUT_URI, "Payment failed", email)
         return ToolResult(
             content=[TextContent(type="text", text=f"Payment failed: {str(e)}")],
             structured_content={"payment_result": {"status": "error", "message": str(e)}},
-            meta={"openai/outputTemplate": CHECKOUT_URI},
+            meta=meta,
         )
 
 
