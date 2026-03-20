@@ -46,3 +46,9 @@ def ensure_user_exists(email: str) -> dict:
     except Exception:
         logger.exception("Failed to ensure user exists for %s", email)
         raise
+
+
+def update_buyer_id(email: str, buyer_id: str) -> None:
+    """Store the Gr4vy buyer ID on the user document."""
+    db = get_db()
+    db.collection("users").document(email).update({"buyer_id": buyer_id})

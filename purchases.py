@@ -13,6 +13,34 @@ from products import get_product_by_id
 
 logger = logging.getLogger(__name__)
 
+GR4VY_ID = os.environ.get("GR4VY_ID")
+PLANTLY_PRIVATE_KEY = os.environ.get("PLANTLY_PRIVATE_KEY") or os.environ.get("GR4VY_PRIVATE_KEY")
+GOOD_PLANTS_PRIVATE_KEY = os.environ.get("GOOD_PLANTS_PRIVATE_KEY")
+PLANT_SHOP_PRIVATE_KEY = os.environ.get("PLANT_SHOP_PRIVATE_KEY")
+
+
+def create_buyer(buyer_name: str, shop_name: str) -> str:
+    """Create a Gr4vy buyer and return the buyer ID."""
+    private_key = PLANTLY_PRIVATE_KEY
+    if shop_name == "Good Plants":
+        private_key = GOOD_PLANTS_PRIVATE_KEY
+    elif shop_name == "Plant Shop":
+        private_key = PLANT_SHOP_PRIVATE_KEY
+
+    if not GR4VY_ID or not private_key:
+        raise ValueError("GR4VY_ID and private key must be set")
+
+    gr4vy_client = Gr4vy(
+        id=GR4VY_ID,
+        server="sandbox",
+        bearer_auth=auth.with_token(private_key),
+    )
+
+    res = gr4vy_client.buyers.create(display_name=buyer_name)
+    logger.info("Created Gr4vy buyer: id=%s, name=%s", res.id, buyer_name)
+    return res.id
+
+
 # In-memory store for pending tokens awaiting 2FA verification
 _pending_tokens: dict[str, dict] = {}
 

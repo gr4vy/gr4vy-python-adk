@@ -18,9 +18,9 @@ logging.getLogger("fastmcp").setLevel(logging.DEBUG)
 logging.getLogger("mcp").setLevel(logging.DEBUG)
 
 from cards import get_cards
-from firebase_client import ensure_user_exists
+from firebase_client import ensure_user_exists, update_buyer_id
 from products import get_products
-from purchases import create_purchase, generate_token, process_payment, verify_token
+from purchases import create_buyer, create_purchase, generate_token, process_payment, verify_token
 
 load_dotenv()
 
@@ -130,6 +130,7 @@ auth_provider = PatchedGoogleProvider(
     required_scopes=[
         "openid",
         "https://www.googleapis.com/auth/userinfo.email",
+        "https://www.googleapis.com/auth/userinfo.profile",
     ],
     # ChatGPT redirect URIs
     allowed_client_redirect_uris=[
@@ -176,7 +177,7 @@ logger = logging.getLogger(__name__)
 def _get_email() -> str:
     """Extract user email from the current OAuth access token.
 
-    Also ensures the user record exists in Firestore on first call.
+    Also ensures the user record and Gr4vy buyer exist on first call.
     """
     token = get_access_token()
     if not token:
@@ -187,7 +188,16 @@ def _get_email() -> str:
     if not email:
         logger.warning("_get_email: no email in claims: %s", list(token.claims.keys()))
         raise ValueError("No email found in token")
-    ensure_user_exists(email)
+
+    user = ensure_user_exists(email)
+
+    if not user.get("buyer_id"):
+        buyer_name = token.claims.get("name") or email.split("@")[0]
+        logger.info("Creating Gr4vy buyer for %s (name=%s)", email, buyer_name)
+        buyer_id = create_buyer(buyer_name, "Plantly")
+        update_buyer_id(email, buyer_id)
+        logger.info("Stored buyer_id=%s for %s", buyer_id, email)
+
     return email
 
 
