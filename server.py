@@ -9,7 +9,7 @@ from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.dependencies import get_access_token
 from fastmcp.tools.tool import ToolResult
 from key_value.aio.stores.firestore import FirestoreStore
-from mcp.server.auth.provider import AuthorizationParams, AuthorizeError
+from mcp.server.auth.provider import AccessToken, AuthorizationParams, AuthorizeError
 from mcp.shared.auth import OAuthClientInformationFull
 from mcp.types import TextContent
 
@@ -51,6 +51,63 @@ class PatchedGoogleProvider(GoogleProvider):
                     or "Resource does not match this server",
                 ) from e
             raise
+
+    async def load_access_token(self, token: str) -> AccessToken | None:
+        """Override to add diagnostic logging for auth failures."""
+        _log = logging.getLogger("plantly.auth")
+        _log.info("=== TOKEN VALIDATION START ===")
+        _log.info("Token (first 40 chars): %s...", token[:40] if token else "EMPTY")
+
+        # Step 1: verify JWT
+        try:
+            payload = self.jwt_issuer.verify_token(token)
+            _log.info("Step 1 OK: JWT verified, jti=%s", payload.get("jti", "?")[:16])
+        except Exception as e:
+            _log.error("Step 1 FAILED: JWT verification error: %s", e)
+            return None
+
+        jti = payload["jti"]
+
+        # Step 2: JTI mapping lookup
+        jti_mapping = await self._jti_mapping_store.get(key=jti)
+        if not jti_mapping:
+            _log.error("Step 2 FAILED: JTI mapping not found for jti=%s", jti[:16])
+            return None
+        _log.info("Step 2 OK: JTI maps to upstream_token_id=%s", jti_mapping.upstream_token_id[:16])
+
+        # Step 3: upstream token lookup
+        upstream = await self._upstream_token_store.get(key=jti_mapping.upstream_token_id)
+        if not upstream:
+            _log.error("Step 3 FAILED: Upstream token not found for id=%s", jti_mapping.upstream_token_id[:16])
+            return None
+        _log.info("Step 3 OK: Got upstream token, expires_at=%s", upstream.expires_at)
+
+        # Step 4: get verification token
+        verification_token = self._get_verification_token(upstream)
+        if verification_token is None:
+            _log.error("Step 4 FAILED: No verification token available")
+            return None
+        _log.info("Step 4 OK: Have verification token (first 20 chars): %s...", verification_token[:20])
+
+        # Step 5: validate with Google API
+        validated = await self._token_validator.verify_token(verification_token)
+        if not validated:
+            _log.error("Step 5 FAILED: Google token validation returned None")
+            return None
+        _log.info("Step 5 OK: Google validated, claims=%s", list(validated.claims.keys()))
+
+        # Apply upstream token fixup (same as parent)
+        if verification_token != upstream.access_token:
+            validated = validated.model_copy(
+                update={
+                    "token": upstream.access_token,
+                    "scopes": upstream.scope.split() if upstream.scope else validated.scopes,
+                    "expires_at": int(upstream.expires_at),
+                }
+            )
+
+        _log.info("=== TOKEN VALIDATION SUCCESS ===")
+        return validated
 
 # Load widget HTML files
 ASSETS_DIR = Path(__file__).resolve().parent / "assets"
