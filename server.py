@@ -8,7 +8,7 @@ from fastmcp import FastMCP
 from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.dependencies import get_access_token
 from fastmcp.tools.tool import ToolResult
-from key_value.aio.stores.memory import MemoryStore
+from key_value.aio.stores.firestore import FirestoreStore
 from mcp.server.auth.provider import AuthorizationParams, AuthorizeError
 from mcp.shared.auth import OAuthClientInformationFull
 from mcp.types import TextContent
@@ -80,8 +80,8 @@ auth_provider = PatchedGoogleProvider(
         "https://platform.openai.com/apps-manage/oauth",
         "https://chatgpt.com/connector_platform_oauth_redirect",
     ],
-    # Use in-memory storage (avoids filesystem issues on Cloud Run)
-    client_storage=MemoryStore(),
+    # Persist OAuth state in Firestore so it survives across Cloud Run instances
+    client_storage=FirestoreStore(project=os.environ.get("FIRESTORE_PROJECT", "agentic-7125")),
     # Skip the proxy consent screen — user still sees Google's consent.
     # This also avoids issues with multi-instance Cloud Run where the
     # consent page hits a different instance than the one that registered the client.
