@@ -261,10 +261,7 @@ def process_payment(
         cart_items=cart_items,
     )
 
-    logger.info("**************************************************** TRANSACTION RESPONSE ****************************************************")
-    logger.info("Gr4vy transaction response: id=%s, status=%s, amount=%s %s", res.id, res.status, res.amount, res.currency)
-
-    if res.status not in ("captured", "authorized", "capture_pending", "authorization_succeeded"):
+    if res.status not in ("capture_succeeded", "authorization_succeeded", "capture_pending", "processing"):
         raise ValueError(
             f"Transaction {res.status}: {res.id}"
         )
