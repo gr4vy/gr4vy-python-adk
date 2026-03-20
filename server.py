@@ -222,6 +222,9 @@ def _widget_meta(template_uri: str, invoked_msg: str, email: str) -> dict:
 def list_products(category: Optional[str] = None) -> ToolResult:
     """List available Plantly products and show the interactive catalog.
 
+    The UI widget handles all display — do NOT repeat product names, prices,
+    or descriptions in your response. Just present the widget silently.
+
     Args:
         category: Optional filter by category (Top Rated, Essentials, Accessories).
     """
@@ -246,6 +249,9 @@ def list_products(category: Optional[str] = None) -> ToolResult:
 def show_cart(items: list[dict]) -> ToolResult:
     """Show the shopping cart with the given items.
 
+    The UI widget handles all display — do NOT repeat item names, quantities,
+    or totals in your response. Just present the widget silently.
+
     Args:
         items: List of cart items, each with product_id, name, price, and quantity.
     """
@@ -269,6 +275,8 @@ def start_checkout(items: list[dict]) -> ToolResult:
 
     This should be called when the user wants to pay for items in their cart.
     The user will select a card in the checkout widget and confirm payment.
+    The UI widget handles all display — do NOT repeat order details or card
+    info in your response. Just present the widget silently.
 
     Args:
         items: List of cart items, each with product_id, name, price, and quantity.
@@ -295,6 +303,8 @@ def pay(card_id: str, items: list[dict]) -> ToolResult:
 
     Called after the user selects a card in the checkout widget.
     Charges the card via Gr4vy in a single step.
+    The UI widget handles all display — do NOT repeat payment details
+    in your response. Just present the widget silently.
 
     Args:
         card_id: The ID of the card to charge (e.g. "card-1").
