@@ -201,8 +201,9 @@ function onToolResult(data) {
   if (data.payment_result) {
     var r = data.payment_result;
     var app = document.getElementById("app");
-    var isDeclined = r.status === "declined" || r.status === "authorization_declined" || r.status === "capture_declined";
-    if (r.status === "error" || isDeclined) {
+    var isDeclined = r.status === "authorization_declined";
+    var isSuccess = r.status === "capture_succeeded" || r.status === "authorization_succeeded" || r.status === "capture_pending" || r.status === "processing";
+    if (r.status === "error" || (!isSuccess && r.status)) {
       var title = isDeclined ? "Payment Declined" : "Payment Failed";
       var subtitle = isDeclined ? "Your transaction was declined. Please try again." : (r.message || "Something went wrong");
       app.innerHTML =
