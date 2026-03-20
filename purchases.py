@@ -261,6 +261,11 @@ def process_payment(
         cart_items=cart_items,
     )
 
+    if res.status not in ("captured", "authorized", "capture_pending", "authorization_succeeded"):
+        raise ValueError(
+            f"Transaction {res.status}: {res.id}"
+        )
+
     return {
         "transaction_id": res.id,
         "status": res.status,

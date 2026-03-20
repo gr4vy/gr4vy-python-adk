@@ -201,7 +201,7 @@ function onToolResult(data) {
   if (data.payment_result) {
     var r = data.payment_result;
     var app = document.getElementById("app");
-    if (r.status === "error") {
+    if (r.status === "error" || r.status === "declined" || r.status === "authorization_failed" || r.status === "capture_declined") {
       app.innerHTML =
         '<div style="text-align:center;padding:40px 20px;">' +
           '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
