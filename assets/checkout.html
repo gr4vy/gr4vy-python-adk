@@ -118,15 +118,24 @@ function render() {
 }
 
 function loadEmbed() {
-  if (!embedConfig || !embedConfig.gr4vy_id) return;
+  if (!embedConfig || !embedConfig.gr4vy_id) {
+    console.error("[Checkout] loadEmbed: missing embedConfig or gr4vy_id", embedConfig);
+    return;
+  }
+
+  var cdnUrl = "https://cdn." + embedConfig.gr4vy_id + ".gr4vy.app/embed.latest.js";
+  console.log("[Checkout] Loading Embed CDN:", cdnUrl);
 
   var script = document.createElement("script");
-  script.src = "https://cdn." + embedConfig.gr4vy_id + ".gr4vy.app/embed.latest.js";
+  script.src = cdnUrl;
   script.onload = function() {
+    console.log("[Checkout] CDN script loaded. typeof gr4vy:", typeof gr4vy);
+    console.log("[Checkout] gr4vy object keys:", typeof gr4vy !== "undefined" ? Object.keys(gr4vy) : "undefined");
     embedLoaded = true;
     initEmbed();
   };
-  script.onerror = function() {
+  script.onerror = function(e) {
+    console.error("[Checkout] CDN script failed to load:", cdnUrl, e);
     var el = document.getElementById("embed-container");
     if (el) {
       el.innerHTML = '<div style="text-align:center;padding:20px;color:#dc2626;">Failed to load payment form. Please try again.</div>';
@@ -137,7 +146,16 @@ function loadEmbed() {
 
 function initEmbed() {
   var container = document.getElementById("embed-container");
-  if (!container || typeof gr4vy === "undefined") return;
+  console.log("[Checkout] initEmbed: container=", container, "gr4vy defined=", typeof gr4vy !== "undefined");
+
+  if (!container) {
+    console.error("[Checkout] initEmbed: #embed-container not found in DOM");
+    return;
+  }
+  if (typeof gr4vy === "undefined") {
+    console.error("[Checkout] initEmbed: gr4vy global not defined after CDN load");
+    return;
+  }
 
   var totalCents = embedConfig.amount || Math.round(getTotal() * 100);
 
@@ -161,9 +179,11 @@ function initEmbed() {
     metadata: { api_caller: "agent" },
     cartItems: cartItems,
     onComplete: function(transaction) {
+      console.log("[Checkout] onComplete:", JSON.stringify(transaction));
       showResult(transaction);
     },
     onEvent: function(name, data) {
+      console.log("[Checkout] onEvent:", name, JSON.stringify(data));
       if (name === "transactionFailed") {
         showError(data);
       }
@@ -177,7 +197,34 @@ function initEmbed() {
     options.merchantAccountId = embedConfig.merchant_account_id;
   }
 
-  gr4vy.setup(options);
+  console.log("[Checkout] gr4vy.setup options:", JSON.stringify({
+    gr4vyId: options.gr4vyId,
+    amount: options.amount,
+    currency: options.currency,
+    country: options.country,
+    environment: options.environment,
+    intent: options.intent,
+    buyerId: options.buyerId,
+    merchantAccountId: options.merchantAccountId,
+    tokenLength: options.token ? options.token.length : 0,
+    cartItems: options.cartItems
+  }));
+
+  var instance = gr4vy.setup(options);
+  console.log("[Checkout] gr4vy.setup returned:", instance);
+
+  // Monitor the container for iframe injection
+  var observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(m) {
+      m.addedNodes.forEach(function(node) {
+        console.log("[Checkout] DOM node added to embed-container:", node.tagName, node.id || "", node.className || "");
+        if (node.tagName === "IFRAME") {
+          console.log("[Checkout] Embed iframe detected: src=", node.src, "width=", node.width, "height=", node.height, "style.height=", node.style.height);
+        }
+      });
+    });
+  });
+  observer.observe(container, { childList: true, subtree: true });
 }
 
 function showResult(transaction) {
@@ -219,17 +266,32 @@ function showError(data) {
 }
 
 function onToolResult(data) {
+  console.log("[Checkout] onToolResult received:", JSON.stringify(data));
   if (!data) return;
 
   // Handle payment result (from pay tool, if still used)
   if (data.payment_result) {
     var r = data.payment_result;
+    console.log("[Checkout] Payment result:", JSON.stringify(r));
     showResult(r);
     return;
   }
 
   if (data.items) items = data.items;
-  if (data.embed) embedConfig = data.embed;
+  if (data.embed) {
+    embedConfig = data.embed;
+    console.log("[Checkout] embedConfig set:", JSON.stringify({
+      gr4vy_id: embedConfig.gr4vy_id,
+      environment: embedConfig.environment,
+      buyer_id: embedConfig.buyer_id,
+      amount: embedConfig.amount,
+      currency: embedConfig.currency,
+      country: embedConfig.country,
+      merchant_account_id: embedConfig.merchant_account_id,
+      tokenLength: embedConfig.token ? embedConfig.token.length : 0
+    }));
+  }
+  console.log("[Checkout] items count:", items.length, "embedConfig present:", !!embedConfig);
   render();
 }
 
