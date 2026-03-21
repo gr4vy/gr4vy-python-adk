@@ -19,6 +19,30 @@ GOOD_PLANTS_PRIVATE_KEY = os.environ.get("GOOD_PLANTS_PRIVATE_KEY")
 PLANT_SHOP_PRIVATE_KEY = os.environ.get("PLANT_SHOP_PRIVATE_KEY")
 
 
+def generate_embed_token(buyer_id: str, amount: int, currency: str = "USD") -> str:
+    """Generate a Gr4vy Embed token for client-side checkout.
+
+    Args:
+        buyer_id: The Gr4vy buyer ID.
+        amount: Transaction amount in smallest currency unit (cents).
+        currency: ISO 4217 currency code.
+
+    Returns:
+        A signed JWT token for Gr4vy Embed.
+    """
+    private_key = PLANTLY_PRIVATE_KEY
+    if not private_key:
+        raise ValueError("Private key must be set")
+
+    embed_params = {
+        "amount": amount,
+        "currency": currency,
+        "buyer_id": buyer_id,
+    }
+
+    return auth.get_embed_token(private_key, embed_params=embed_params)
+
+
 def create_buyer(buyer_name: str, shop_name: str) -> str:
     """Create a Gr4vy buyer and return the buyer ID."""
     private_key = PLANTLY_PRIVATE_KEY

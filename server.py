@@ -20,7 +20,7 @@ logging.getLogger("mcp").setLevel(logging.DEBUG)
 from cards import get_cards
 from firebase_client import ensure_user_exists, update_buyer_id
 from products import get_products
-from purchases import create_buyer, create_purchase, generate_token, process_payment, verify_token
+from purchases import create_buyer, create_purchase, generate_embed_token, generate_token, process_payment, verify_token
 
 load_dotenv()
 
@@ -271,22 +271,46 @@ def show_cart(items: list[dict]) -> ToolResult:
     },
 )
 def start_checkout(items: list[dict]) -> ToolResult:
-    """Start the checkout process. Shows order summary and saved payment cards.
+    """Start the checkout process. Shows order summary and Gr4vy Embed for payment.
 
     This should be called when the user wants to pay for items in their cart.
-    The user will select a card in the checkout widget and confirm payment.
-    The UI widget handles all display — do NOT repeat order details or card
+    The user will enter payment details via the Gr4vy Embed widget.
+    The UI widget handles all display — do NOT repeat order details or payment
     info in your response. Just present the widget silently.
 
     Args:
         items: List of cart items, each with product_id, name, price, and quantity.
     """
     email = _get_email()
-    cards = get_cards(email)
+    user = ensure_user_exists(email)
+    buyer_id = user.get("buyer_id")
+
+    # Compute total in cents
+    total_amount = 0
+    for item in items:
+        qty = item.get("quantity", 1)
+        total_amount += int(round(item["price"] * 100)) * qty
+
+    embed_token = generate_embed_token(buyer_id, total_amount, currency="USD")
+
+    gr4vy_id = os.environ.get("GR4VY_ID")
+    merchant_account_id = os.environ.get("GR4VY_MERCHANT_ACCOUNT_ID")
 
     return ToolResult(
-        content=[TextContent(type="text", text=f"Checkout with {len(items)} item(s), {len(cards)} card(s) available")],
-        structured_content={"items": items, "cards": cards},
+        content=[TextContent(type="text", text=f"Checkout with {len(items)} item(s)")],
+        structured_content={
+            "items": items,
+            "embed": {
+                "token": embed_token,
+                "gr4vy_id": gr4vy_id,
+                "buyer_id": buyer_id,
+                "environment": "sandbox",
+                "currency": "USD",
+                "country": "US",
+                "merchant_account_id": merchant_account_id,
+                "amount": total_amount,
+            },
+        },
         meta=_widget_meta(CHECKOUT_URI, "Checkout ready", email),
     )
 

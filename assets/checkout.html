@@ -43,43 +43,10 @@
   .order-total-label { font-size: 15px; font-weight: 600; color: #1a2e1a; }
   .order-total-amount { font-size: 20px; font-weight: 700; color: #1a5c2a; }
 
-  /* Card selection */
-  .cards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
-  .card-option {
-    display: flex; align-items: center; gap: 14px;
-    background: white; border-radius: 12px; border: 1.5px solid #e2ece2;
-    padding: 14px 16px; cursor: pointer; transition: all 0.2s;
-  }
-  .card-option:hover { border-color: #9bc09b; }
-  .card-option.selected { border-color: #1a5c2a; background: #f0f7f0; }
-  .card-radio {
-    width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c8dcc8;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: border-color 0.2s;
-  }
-  .card-option.selected .card-radio { border-color: #1a5c2a; }
-  .card-radio-dot {
-    width: 10px; height: 10px; border-radius: 50%;
-    background: transparent; transition: background 0.2s;
-  }
-  .card-option.selected .card-radio-dot { background: #1a5c2a; }
-  .card-info { flex: 1; }
-  .card-brand { font-size: 14px; font-weight: 600; color: #1a2e1a; }
-  .card-number { font-size: 12px; color: #6b9b6b; margin-top: 2px; }
-  .card-logo {
-    font-size: 28px; flex-shrink: 0;
-  }
-
-  /* Pay button */
-  .pay-btn {
-    width: 100%; padding: 16px; border-radius: 12px; border: none;
-    background: #1a5c2a; color: white; font-size: 16px; font-weight: 600;
-    cursor: pointer; transition: all 0.2s;
-  }
-  .pay-btn:hover { background: #14461f; }
-  .pay-btn:active { transform: scale(0.98); }
-  .pay-btn:disabled {
-    background: #c8dcc8; cursor: not-allowed; transform: none;
+  /* Embed container */
+  #embed-container {
+    margin-bottom: 20px;
+    min-height: 200px;
   }
 
   .secure-note {
@@ -94,8 +61,8 @@
 
 <script>
 var items = [];
-var cards = [];
-var selectedCardId = null;
+var embedConfig = null;
+var embedLoaded = false;
 
 function getTotal() {
   return items.reduce(function(sum, item) {
@@ -122,26 +89,12 @@ function render() {
     '</div>';
   }).join("");
 
-  var cardsHtml = cards.map(function(card) {
-    var sel = card.id === selectedCardId ? " selected" : "";
-    var logo = card.brand === "Visa" ? "\uD83D\uDCB3" : "\uD83D\uDCB3";
-    return '<div class="card-option' + sel + '" onclick="selectCard(\'' + card.id + '\')">' +
-      '<div class="card-radio"><div class="card-radio-dot"></div></div>' +
-      '<div class="card-info">' +
-        '<div class="card-brand">' + card.brand + '</div>' +
-        '<div class="card-number">\u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 \u2022\u2022\u2022\u2022 ' + card.last_four + '</div>' +
-      '</div>' +
-      '<div class="card-logo">' + logo + '</div>' +
-    '</div>';
-  }).join("");
-
   var total = getTotal();
-  var btnDisabled = selectedCardId ? "" : " disabled";
 
   app.innerHTML =
     '<div class="header">' +
       '<h1>Checkout</h1>' +
-      '<p>Review your order and select a payment method</p>' +
+      '<p>Review your order and enter payment details</p>' +
     '</div>' +
     '<div class="section-title">Order Summary</div>' +
     '<div class="order-items">' +
@@ -152,81 +105,127 @@ function render() {
       '</div>' +
     '</div>' +
     '<div class="section-title">Payment Method</div>' +
-    '<div class="cards">' + cardsHtml + '</div>' +
-    '<button class="pay-btn"' + btnDisabled + ' onclick="pay()">Pay $' + total.toFixed(2) + '</button>' +
+    '<div id="embed-container"></div>' +
     '<div class="secure-note">\uD83D\uDD12 Secured by Gr4vy</div>';
+
+  if (embedConfig && !embedLoaded) {
+    loadEmbed();
+  }
 }
 
-function selectCard(cardId) {
-  selectedCardId = cardId;
-  render();
+function loadEmbed() {
+  if (!embedConfig || !embedConfig.gr4vy_id) return;
+
+  var script = document.createElement("script");
+  script.src = "https://cdn." + embedConfig.gr4vy_id + ".gr4vy.app/embed.latest.js";
+  script.onload = function() {
+    embedLoaded = true;
+    initEmbed();
+  };
+  script.onerror = function() {
+    var el = document.getElementById("embed-container");
+    if (el) {
+      el.innerHTML = '<div style="text-align:center;padding:20px;color:#dc2626;">Failed to load payment form. Please try again.</div>';
+    }
+  };
+  document.head.appendChild(script);
 }
 
-async function pay() {
-  if (!selectedCardId) return;
-  var card = cards.find(function(c) { return c.id === selectedCardId; });
-  if (!card) return;
+function initEmbed() {
+  var container = document.getElementById("embed-container");
+  if (!container || typeof gr4vy === "undefined") return;
 
-  var payItems = items.map(function(i) {
-    return { product_id: i.product_id, name: i.name, price: i.price, quantity: i.quantity };
+  var totalCents = embedConfig.amount || Math.round(getTotal() * 100);
+
+  var cartItems = items.map(function(item) {
+    return {
+      name: item.name,
+      quantity: item.quantity,
+      unitAmount: Math.round(item.price * 100)
+    };
   });
 
-  if (!window.openai?.callTool) {
-    window.openai?.sendFollowUpMessage?.({ prompt: "Process payment with card " + card.id });
-    return;
-  }
-
-  var btn = document.querySelector(".pay-btn");
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = "Processing...";
-  }
-
-  try {
-    var response = await window.openai.callTool("pay", { card_id: selectedCardId, items: payItems });
-    var data = typeof response === "string" ? JSON.parse(response) : (response.structuredContent || response);
-    onToolResult(data);
-  } catch (e) {
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Pay $" + getTotal().toFixed(2);
+  var options = {
+    gr4vyId: embedConfig.gr4vy_id,
+    token: embedConfig.token,
+    element: "#embed-container",
+    amount: totalCents,
+    currency: embedConfig.currency || "USD",
+    country: embedConfig.country || "US",
+    environment: embedConfig.environment || "sandbox",
+    intent: "capture",
+    metadata: { api_caller: "agent" },
+    cartItems: cartItems,
+    onComplete: function(transaction) {
+      showResult(transaction);
+    },
+    onEvent: function(name, data) {
+      if (name === "transactionFailed") {
+        showError(data);
+      }
     }
+  };
+
+  if (embedConfig.buyer_id) {
+    options.buyerId = embedConfig.buyer_id;
   }
+  if (embedConfig.merchant_account_id) {
+    options.merchantAccountId = embedConfig.merchant_account_id;
+  }
+
+  gr4vy.setup(options);
+}
+
+function showResult(transaction) {
+  var app = document.getElementById("app");
+  var status = transaction.status;
+  var isDeclined = status === "authorization_declined";
+  var isSuccess = status === "capture_succeeded" || status === "authorization_succeeded" || status === "capture_pending" || status === "processing";
+
+  if (isSuccess) {
+    var amount = transaction.amount ? "$" + (transaction.amount / 100).toFixed(2) : "";
+    app.innerHTML =
+      '<div style="text-align:center;padding:40px 20px;">' +
+        '<div style="font-size:48px;margin-bottom:16px;">\u2705</div>' +
+        '<h2 style="color:#1a5c2a;margin-bottom:8px;">Payment Successful!</h2>' +
+        '<p style="color:#6b7b6b;font-size:14px;">' + amount + ' payment processed</p>' +
+        (transaction.id ? '<p style="color:#9b9b9b;font-size:12px;margin-top:8px;">Transaction: ' + transaction.id + '</p>' : '') +
+      '</div>';
+  } else {
+    var title = isDeclined ? "Payment Declined" : "Payment Failed";
+    var subtitle = isDeclined ? "Your transaction was declined. Please try again." : (transaction.message || "Something went wrong");
+    app.innerHTML =
+      '<div style="text-align:center;padding:40px 20px;">' +
+        '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
+        '<h2 style="color:#dc2626;margin-bottom:8px;">' + title + '</h2>' +
+        '<p style="color:#6b7b6b;font-size:14px;">' + subtitle + '</p>' +
+      '</div>';
+  }
+}
+
+function showError(data) {
+  var app = document.getElementById("app");
+  var message = (data && data.message) || "Something went wrong";
+  app.innerHTML =
+    '<div style="text-align:center;padding:40px 20px;">' +
+      '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
+      '<h2 style="color:#dc2626;margin-bottom:8px;">Payment Failed</h2>' +
+      '<p style="color:#6b7b6b;font-size:14px;">' + message + '</p>' +
+    '</div>';
 }
 
 function onToolResult(data) {
   if (!data) return;
 
-  // Handle payment result from the pay tool
+  // Handle payment result (from pay tool, if still used)
   if (data.payment_result) {
     var r = data.payment_result;
-    var app = document.getElementById("app");
-    var isDeclined = r.status === "authorization_declined";
-    var isSuccess = r.status === "capture_succeeded" || r.status === "authorization_succeeded" || r.status === "capture_pending" || r.status === "processing";
-    if (r.status === "error" || (!isSuccess && r.status)) {
-      var title = isDeclined ? "Payment Declined" : "Payment Failed";
-      var subtitle = isDeclined ? "Your transaction was declined. Please try again." : (r.message || "Something went wrong");
-      app.innerHTML =
-        '<div style="text-align:center;padding:40px 20px;">' +
-          '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
-          '<h2 style="color:#dc2626;margin-bottom:8px;">' + title + '</h2>' +
-          '<p style="color:#6b7b6b;font-size:14px;">' + subtitle + '</p>' +
-        '</div>';
-    } else {
-      app.innerHTML =
-        '<div style="text-align:center;padding:40px 20px;">' +
-          '<div style="font-size:48px;margin-bottom:16px;">\u2705</div>' +
-          '<h2 style="color:#1a5c2a;margin-bottom:8px;">Payment Successful!</h2>' +
-          '<p style="color:#6b7b6b;font-size:14px;">' + (r.amount || "") + ' charged to ' + (r.card || "") + '</p>' +
-          (r.transaction_id ? '<p style="color:#9b9b9b;font-size:12px;margin-top:8px;">Transaction: ' + r.transaction_id + '</p>' : '') +
-        '</div>';
-    }
+    showResult(r);
     return;
   }
 
   if (data.items) items = data.items;
-  if (data.cards) cards = data.cards;
-  if (cards.length > 0) selectedCardId = cards[0].id;
+  if (data.embed) embedConfig = data.embed;
   render();
 }
 
