@@ -197,8 +197,8 @@ function initEmbed() {
     },
     onEvent: function(name, data) {
       console.log("[Checkout] onEvent:", name, JSON.stringify(data));
-      if (name === "transactionFailed") {
-        showError(data);
+      if (name === "transactionCreated" || name === "transactionFailed") {
+        showResult(data);
       }
     }
   };
