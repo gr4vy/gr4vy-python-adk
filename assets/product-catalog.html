@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f8faf8;
+    color: #1a2e1a;
+    padding: 16px;
+  }
+  .header { text-align: center; margin-bottom: 20px; }
+  .header h1 { font-size: 22px; font-weight: 700; color: #1a5c2a; margin-bottom: 4px; }
+  .header p { font-size: 13px; color: #6b7b6b; }
+  .filters { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .filter-btn {
+    padding: 6px 16px; border-radius: 20px; border: 1.5px solid #c8dcc8;
+    background: white; color: #3a6b3a; font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .filter-btn:hover { background: #edf5ed; }
+  .filter-btn.active { background: #1a5c2a; color: white; border-color: #1a5c2a; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; }
+  .card {
+    background: white; border-radius: 14px; border: 1.5px solid #e2ece2;
+    padding: 16px; display: flex; flex-direction: column;
+    transition: box-shadow 0.2s, transform 0.15s;
+  }
+  .card:hover { box-shadow: 0 4px 16px rgba(26,92,42,0.1); transform: translateY(-2px); }
+  .card-icon { font-size: 32px; margin-bottom: 10px; }
+  .card-category { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: #6b9b6b; margin-bottom: 4px; }
+  .card-name { font-size: 15px; font-weight: 600; color: #1a2e1a; margin-bottom: 2px; }
+  .card-desc { font-size: 12px; color: #7a8a7a; margin-bottom: 10px; flex-grow: 1; }
+  .card-footer { display: flex; justify-content: space-between; align-items: center; }
+  .card-price { font-size: 16px; font-weight: 700; color: #1a5c2a; }
+
+  .add-btn {
+    padding: 6px 12px; border-radius: 8px; border: none;
+    background: #1a5c2a; color: white; font-size: 12px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; min-width: 64px;
+  }
+  .add-btn:hover { background: #14461f; }
+  .add-btn:active { transform: scale(0.96); }
+
+  .qty-row { display: flex; align-items: center; gap: 6px; }
+  .qty-btn {
+    width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #c8dcc8;
+    background: white; color: #1a5c2a; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; padding: 0; line-height: 1;
+  }
+  .qty-btn:hover { background: #edf5ed; }
+  .qty-num { font-size: 13px; font-weight: 700; min-width: 16px; text-align: center; color: #1a5c2a; }
+
+  /* Cart section (inline, below the grid) */
+  .cart-section {
+    margin-top: 24px; background: white; border-radius: 16px;
+    border: 1.5px solid #e2ece2; overflow: hidden;
+  }
+  .cart-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 16px 20px; background: #1a5c2a; color: white;
+  }
+  .cart-header-left { display: flex; align-items: center; gap: 10px; }
+  .cart-header-icon { font-size: 20px; }
+  .cart-header-title { font-size: 16px; font-weight: 700; }
+  .cart-header-badge {
+    background: rgba(255,255,255,0.2); font-size: 12px; font-weight: 600;
+    padding: 2px 10px; border-radius: 12px;
+  }
+
+  .cart-items { padding: 0; }
+  .cart-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 20px; border-bottom: 1px solid #f0f4f0;
+  }
+  .cart-item:last-child { border-bottom: none; }
+  .cart-item-icon { font-size: 26px; flex-shrink: 0; }
+  .cart-item-details { flex: 1; min-width: 0; }
+  .cart-item-name { font-size: 14px; font-weight: 600; color: #1a2e1a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cart-item-price { font-size: 12px; color: #6b9b6b; margin-top: 1px; }
+  .cart-item-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .cart-item-qty-btn {
+    width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid #c8dcc8;
+    background: white; color: #1a5c2a; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; padding: 0; line-height: 1;
+  }
+  .cart-item-qty-btn:hover { background: #edf5ed; }
+  .cart-item-qty-btn:active { transform: scale(0.9); }
+  .cart-item-qty { font-size: 14px; font-weight: 700; min-width: 18px; text-align: center; color: #1a5c2a; }
+  .cart-item-subtotal { font-size: 14px; font-weight: 700; color: #1a5c2a; min-width: 55px; text-align: right; flex-shrink: 0; }
+  .cart-item-delete {
+    width: 28px; height: 28px; border-radius: 50%; border: none;
+    background: #fef2f2; color: #dc2626; font-size: 14px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s; flex-shrink: 0;
+  }
+  .cart-item-delete:hover { background: #fecaca; }
+  .cart-item-delete:active { transform: scale(0.9); }
+
+  .cart-footer {
+    border-top: 1.5px solid #e2ece2; padding: 16px 20px;
+  }
+  .cart-total-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px;
+  }
+  .cart-total-label { font-size: 16px; font-weight: 600; color: #1a2e1a; }
+  .cart-total-amount { font-size: 22px; font-weight: 700; color: #1a5c2a; }
+  .checkout-btn {
+    width: 100%; padding: 14px; border-radius: 12px; border: none;
+    background: #1a5c2a; color: white; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: background 0.2s;
+  }
+  .checkout-btn:hover { background: #14461f; }
+  .checkout-btn:active { transform: scale(0.98); }
+
+  .empty { text-align: center; padding: 40px; color: #7a8a7a; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <h1>Plantly</h1>
+    <p>Fresh plants & accessories for your space</p>
+  </div>
+  <div class="filters" id="filters"></div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" style="display:none">No products found.</div>
+  <div id="cartSection"></div>
+
+<script>
+var ICONS = {
+  "aloe": "\uD83C\uDF35", "leaf": "\uD83C\uDF3F", "tree": "\uD83C\uDF33",
+  "cactus": "\uD83C\uDF35", "succulent": "\uD83E\uDEB4", "leafy": "\uD83C\uDF43",
+  "gloves": "\uD83E\uDDE4", "trowel": "\uD83E\uDEA3", "water-can": "\uD83D\uDEB0"
+};
+
+var products = [];
+var cart = {};
+var activeFilter = "All";
+
+function getCartTotal(items) {
+  if (!items) items = getCartItems();
+  return items.reduce(function(sum, item) { return sum + item.price * item.quantity; }, 0);
+}
+
+function getCartCount() {
+  var count = 0;
+  for (var id in cart) count += cart[id];
+  return count;
+}
+
+function getCartItems() {
+  var items = [];
+  for (var id in cart) {
+    var p = products.find(function(x) { return x.id === id; });
+    if (p) items.push({ id: id, name: p.name, price: p.price, quantity: cart[id] });
+  }
+  return items;
+}
+
+function renderCart() {
+  var section = document.getElementById("cartSection");
+  var items = getCartItems();
+
+  if (items.length === 0) {
+    section.innerHTML = "";
+    return;
+  }
+
+  var count = getCartCount();
+  var itemsHtml = items.map(function(item) {
+    var icon = ICONS[item.id] || "\uD83C\uDF31";
+    var subtotal = (item.price * item.quantity).toFixed(2);
+    return '<div class="cart-item">' +
+      '<div class="cart-item-icon">' + icon + '</div>' +
+      '<div class="cart-item-details">' +
+        '<div class="cart-item-name">' + item.name + '</div>' +
+        '<div class="cart-item-price">$' + item.price.toFixed(2) + ' each</div>' +
+      '</div>' +
+      '<div class="cart-item-controls">' +
+        '<button class="cart-item-qty-btn" onclick="changeQty(\'' + item.id + '\', -1)">\u2212</button>' +
+        '<span class="cart-item-qty">' + item.quantity + '</span>' +
+        '<button class="cart-item-qty-btn" onclick="changeQty(\'' + item.id + '\', 1)">+</button>' +
+      '</div>' +
+      '<div class="cart-item-subtotal">$' + subtotal + '</div>' +
+      '<button class="cart-item-delete" onclick="removeItem(\'' + item.id + '\')" title="Remove">&times;</button>' +
+    '</div>';
+  }).join("");
+
+  section.innerHTML =
+    '<div class="cart-section">' +
+      '<div class="cart-header">' +
+        '<div class="cart-header-left">' +
+          '<span class="cart-header-icon">&#128722;</span>' +
+          '<span class="cart-header-title">Your Cart</span>' +
+        '</div>' +
+        '<span class="cart-header-badge">' + count + ' item' + (count !== 1 ? 's' : '') + '</span>' +
+      '</div>' +
+      '<div class="cart-items">' + itemsHtml + '</div>' +
+      '<div class="cart-footer">' +
+        '<div class="cart-total-row">' +
+          '<span class="cart-total-label">Total</span>' +
+          '<span class="cart-total-amount">$' + getCartTotal(items).toFixed(2) + '</span>' +
+        '</div>' +
+        '<button class="checkout-btn" onclick="doCheckout()">Proceed to Checkout</button>' +
+      '</div>' +
+    '</div>';
+}
+
+function renderProductGrid() {
+  var filtered = activeFilter === "All"
+    ? products
+    : products.filter(function(p) { return p.category === activeFilter; });
+
+  var grid = document.getElementById("grid");
+  var empty = document.getElementById("empty");
+
+  if (filtered.length === 0) {
+    grid.innerHTML = "";
+    empty.style.display = "block";
+    return;
+  }
+  empty.style.display = "none";
+
+  grid.innerHTML = filtered.map(function(p) {
+    var qty = cart[p.id] || 0;
+    var btnHtml;
+    if (qty > 0) {
+      btnHtml = '<div class="qty-row">' +
+        '<button class="qty-btn" onclick="changeQty(\'' + p.id + '\', -1)">\u2212</button>' +
+        '<span class="qty-num">' + qty + '</span>' +
+        '<button class="qty-btn" onclick="changeQty(\'' + p.id + '\', 1)">+</button>' +
+        '</div>';
+    } else {
+      btnHtml = '<button class="add-btn" onclick="changeQty(\'' + p.id + '\', 1)">Add</button>';
+    }
+    return '<div class="card">' +
+      '<div class="card-icon">' + (ICONS[p.id] || "\uD83C\uDF31") + '</div>' +
+      '<div class="card-category">' + p.category + '</div>' +
+      '<div class="card-name">' + p.name + '</div>' +
+      '<div class="card-desc">' + p.description + '</div>' +
+      '<div class="card-footer">' +
+        '<span class="card-price">$' + p.price.toFixed(2) + '</span>' +
+        btnHtml +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+
+function renderFilters(categories) {
+  var container = document.getElementById("filters");
+  var all = ["All"].concat(categories);
+  container.innerHTML = all.map(function(c) {
+    return '<button class="filter-btn' + (c === activeFilter ? ' active' : '') + '" onclick="setFilter(\'' + c + '\')">' + c + '</button>';
+  }).join("");
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  renderFilters(products.map(function(p) { return p.category; }).filter(function(v, i, a) { return a.indexOf(v) === i; }));
+  renderProductGrid();
+}
+
+function changeQty(productId, delta) {
+  var current = cart[productId] || 0;
+  var next = Math.max(0, current + delta);
+  if (next === 0) {
+    delete cart[productId];
+  } else {
+    cart[productId] = next;
+  }
+  saveState();
+  updateModelContext();
+  renderProductGrid();
+  renderCart();
+}
+
+function removeItem(productId) {
+  delete cart[productId];
+  saveState();
+  updateModelContext();
+  renderProductGrid();
+  renderCart();
+}
+
+function doCheckout() {
+  var checkoutItems = getCartItems().map(function(i) {
+    return { product_id: i.id, name: i.name, price: i.price, quantity: i.quantity };
+  });
+  window.openai?.sendFollowUpMessage?.({
+    prompt: "Call the start_checkout tool with these items: " + JSON.stringify(checkoutItems)
+  });
+}
+
+function updateModelContext() {
+  try {
+    var items = getCartItems();
+    window.parent.postMessage({
+      jsonrpc: "2.0",
+      method: "ui/update-model-context",
+      params: { cart: items, total: getCartTotal(items) }
+    }, "*");
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    if (window.openai && window.openai.setWidgetState) {
+      window.openai.setWidgetState({ cart: cart });
+    }
+  } catch (e) {}
+}
+
+function onToolResult(data) {
+  if (!data) return;
+  if (data.products) {
+    products = data.products;
+  }
+  if (window.openai && window.openai.widgetState && window.openai.widgetState.cart) {
+    cart = window.openai.widgetState.cart;
+  }
+  var categories = products.map(function(p) { return p.category; }).filter(function(v, i, a) { return a.indexOf(v) === i; });
+  renderFilters(categories);
+  renderProductGrid();
+  renderCart();
+}
+
+// MCP Apps bridge
+window.addEventListener("message", function(ev) {
+  if (ev.source !== window.parent) return;
+  var msg = ev.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.method === "ui/notifications/tool-result") {
+    onToolResult(msg.params && msg.params.structuredContent);
+  }
+});
+
+function checkOpenAI() {
+  if (window.openai && window.openai.toolOutput) {
+    onToolResult(window.openai.toolOutput);
+  } else {
+    setTimeout(checkOpenAI, 100);
+  }
+}
+checkOpenAI();
+</script>
+</body>
+</html>
