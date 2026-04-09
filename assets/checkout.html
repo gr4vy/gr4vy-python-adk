@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f8faf8;
+    color: #1a2e1a;
+    padding: 16px;
+  }
+  .header { margin-bottom: 20px; }
+  .header h1 { font-size: 20px; font-weight: 700; color: #1a5c2a; margin-bottom: 4px; }
+  .header p { font-size: 13px; color: #6b7b6b; }
+
+  /* Order summary */
+  .section-title {
+    font-size: 13px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.5px; color: #6b9b6b; margin-bottom: 10px;
+  }
+  .order-items {
+    background: white; border-radius: 12px; border: 1.5px solid #e2ece2;
+    overflow: hidden; margin-bottom: 20px;
+  }
+  .order-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 16px; border-bottom: 1px solid #f0f4f0;
+  }
+  .order-item:last-child { border-bottom: none; }
+  .order-item-left { display: flex; align-items: center; gap: 10px; }
+  .order-item-qty {
+    background: #edf5ed; color: #1a5c2a; font-size: 12px; font-weight: 700;
+    padding: 2px 8px; border-radius: 6px; min-width: 28px; text-align: center;
+  }
+  .order-item-name { font-size: 14px; font-weight: 500; color: #1a2e1a; }
+  .order-item-price { font-size: 14px; font-weight: 600; color: #1a5c2a; }
+  .order-total {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; background: #f0f7f0; border-top: 1.5px solid #e2ece2;
+  }
+  .order-total-label { font-size: 15px; font-weight: 600; color: #1a2e1a; }
+  .order-total-amount { font-size: 20px; font-weight: 700; color: #1a5c2a; }
+
+  /* Embed container */
+  #embed-container {
+    margin-bottom: 20px;
+  }
+
+  /* Pay button */
+  .pay-btn {
+    width: 100%; padding: 16px; border-radius: 12px; border: none;
+    background: #1a5c2a; color: white; font-size: 16px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; margin-top: 16px;
+  }
+  .pay-btn:hover { background: #14461f; }
+  .pay-btn:active { transform: scale(0.98); }
+
+  .secure-note {
+    text-align: center; margin-top: 12px; font-size: 12px; color: #7a8a7a;
+  }
+
+  .empty { text-align: center; padding: 40px; color: #7a8a7a; }
+</style>
+</head>
+<body>
+  <div id="app"></div>
+
+<script>
+var items = [];
+var embedConfig = null;
+var embedLoaded = false;
+
+function getTotal() {
+  return items.reduce(function(sum, item) {
+    return sum + (item.price * item.quantity);
+  }, 0);
+}
+
+function render() {
+  var app = document.getElementById("app");
+
+  if (items.length === 0) {
+    app.innerHTML = '<div class="empty"><p>No items to checkout.</p></div>';
+    return;
+  }
+
+  var itemsHtml = items.map(function(item) {
+    var subtotal = (item.price * item.quantity).toFixed(2);
+    return '<div class="order-item">' +
+      '<div class="order-item-left">' +
+        '<span class="order-item-qty">' + item.quantity + 'x</span>' +
+        '<span class="order-item-name">' + item.name + '</span>' +
+      '</div>' +
+      '<span class="order-item-price">$' + subtotal + '</span>' +
+    '</div>';
+  }).join("");
+
+  var total = getTotal();
+
+  app.innerHTML =
+    '<div class="header">' +
+      '<h1>Checkout</h1>' +
+      '<p>Review your order and enter payment details</p>' +
+    '</div>' +
+    '<div class="section-title">Order Summary</div>' +
+    '<div class="order-items">' +
+      itemsHtml +
+      '<div class="order-total">' +
+        '<span class="order-total-label">Total</span>' +
+        '<span class="order-total-amount">$' + total.toFixed(2) + '</span>' +
+      '</div>' +
+    '</div>' +
+    '<div class="section-title">Payment Method</div>' +
+    '<form id="payment-form">' +
+      '<div id="embed-container"></div>' +
+      '<button type="submit" class="pay-btn">Pay $' + total.toFixed(2) + '</button>' +
+    '</form>' +
+    '<div class="secure-note">\uD83D\uDD12 Secured by Gr4vy</div>';
+
+  if (embedConfig && !embedLoaded) {
+    loadEmbed();
+  }
+}
+
+function loadEmbed() {
+  if (!embedConfig || !embedConfig.gr4vy_id) {
+    console.error("[Checkout] loadEmbed: missing embedConfig or gr4vy_id", embedConfig);
+    return;
+  }
+
+  var cdnUrl = "https://cdn." + embedConfig.gr4vy_id + ".gr4vy.app/embed.latest.js";
+  console.log("[Checkout] Loading Embed CDN:", cdnUrl);
+
+  var script = document.createElement("script");
+  script.src = cdnUrl;
+  script.onload = function() {
+    console.log("[Checkout] CDN script loaded. typeof gr4vy:", typeof gr4vy);
+    console.log("[Checkout] gr4vy object keys:", typeof gr4vy !== "undefined" ? Object.keys(gr4vy) : "undefined");
+    embedLoaded = true;
+    initEmbed();
+  };
+  script.onerror = function(e) {
+    console.error("[Checkout] CDN script failed to load:", cdnUrl, e);
+    var el = document.getElementById("embed-container");
+    if (el) {
+      el.innerHTML = '<div style="text-align:center;padding:20px;color:#dc2626;">Failed to load payment form. Please try again.</div>';
+    }
+  };
+  document.head.appendChild(script);
+}
+
+function initEmbed() {
+  var container = document.getElementById("embed-container");
+  console.log("[Checkout] initEmbed: container=", container, "gr4vy defined=", typeof gr4vy !== "undefined");
+
+  if (!container) {
+    console.error("[Checkout] initEmbed: #embed-container not found in DOM");
+    return;
+  }
+  if (typeof gr4vy === "undefined") {
+    console.error("[Checkout] initEmbed: gr4vy global not defined after CDN load");
+    return;
+  }
+
+  var totalCents = embedConfig.amount || Math.round(getTotal() * 100);
+
+  var cartItems = items.map(function(item) {
+    return {
+      name: item.name,
+      quantity: item.quantity,
+      unitAmount: Math.round(item.price * 100)
+    };
+  });
+
+  var options = {
+    gr4vyId: embedConfig.gr4vy_id,
+    token: embedConfig.token,
+    element: "#embed-container",
+    form: "#payment-form",
+    amount: totalCents,
+    currency: embedConfig.currency || "USD",
+    country: embedConfig.country || "US",
+    environment: embedConfig.environment || "sandbox",
+    intent: "capture",
+    metadata: { api_caller: "agent" },
+    cartItems: cartItems,
+    onComplete: function(transaction) {
+      console.log("[Checkout] onComplete:", JSON.stringify(transaction));
+      showResult(transaction);
+    },
+    onEvent: function(name, data) {
+      console.log("[Checkout] onEvent:", name, JSON.stringify(data));
+      if (name === "transactionCreated" || name === "transactionFailed") {
+        showResult(data);
+      }
+    }
+  };
+
+  if (embedConfig.buyer_id) {
+    options.buyerId = embedConfig.buyer_id;
+  }
+  if (embedConfig.merchant_account_id) {
+    options.merchantAccountId = embedConfig.merchant_account_id;
+  }
+
+  console.log("[Checkout] gr4vy.setup options:", JSON.stringify({
+    gr4vyId: options.gr4vyId,
+    amount: options.amount,
+    currency: options.currency,
+    country: options.country,
+    environment: options.environment,
+    intent: options.intent,
+    buyerId: options.buyerId,
+    merchantAccountId: options.merchantAccountId,
+    tokenLength: options.token ? options.token.length : 0,
+    cartItems: options.cartItems
+  }));
+
+  var instance = gr4vy.setup(options);
+  console.log("[Checkout] gr4vy.setup returned:", instance);
+
+  // Monitor the container for iframe injection
+  var observer = new MutationObserver(function(mutations) {
+    mutations.forEach(function(m) {
+      m.addedNodes.forEach(function(node) {
+        console.log("[Checkout] DOM node added to embed-container:", node.tagName, node.id || "", node.className || "");
+        if (node.tagName === "IFRAME") {
+          console.log("[Checkout] Embed iframe detected: src=", node.src, "width=", node.width, "height=", node.height, "style.height=", node.style.height);
+        }
+      });
+    });
+  });
+  observer.observe(container, { childList: true, subtree: true });
+}
+
+function showResult(transaction) {
+  var app = document.getElementById("app");
+  var status = transaction.status;
+  var isDeclined = status === "authorization_declined";
+  var isSuccess = status === "capture_succeeded" || status === "authorization_succeeded" || status === "capture_pending" || status === "processing";
+
+  if (isSuccess) {
+    var amount = transaction.amount ? "$" + (transaction.amount / 100).toFixed(2) : "";
+    app.innerHTML =
+      '<div style="text-align:center;padding:40px 20px;">' +
+        '<div style="font-size:48px;margin-bottom:16px;">\u2705</div>' +
+        '<h2 style="color:#1a5c2a;margin-bottom:8px;">Payment Successful!</h2>' +
+        '<p style="color:#6b7b6b;font-size:14px;">' + amount + ' payment processed</p>' +
+        (transaction.id ? '<p style="color:#9b9b9b;font-size:12px;margin-top:8px;">Transaction: ' + transaction.id + '</p>' : '') +
+      '</div>';
+  } else {
+    var title = isDeclined ? "Payment Declined" : "Payment Failed";
+    var subtitle = isDeclined ? "Your transaction was declined. Please try again." : (transaction.message || "Something went wrong");
+    app.innerHTML =
+      '<div style="text-align:center;padding:40px 20px;">' +
+        '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
+        '<h2 style="color:#dc2626;margin-bottom:8px;">' + title + '</h2>' +
+        '<p style="color:#6b7b6b;font-size:14px;">' + subtitle + '</p>' +
+      '</div>';
+  }
+}
+
+function showError(data) {
+  var app = document.getElementById("app");
+  var message = (data && data.message) || "Something went wrong";
+  app.innerHTML =
+    '<div style="text-align:center;padding:40px 20px;">' +
+      '<div style="font-size:48px;margin-bottom:16px;">\u274C</div>' +
+      '<h2 style="color:#dc2626;margin-bottom:8px;">Payment Failed</h2>' +
+      '<p style="color:#6b7b6b;font-size:14px;">' + message + '</p>' +
+    '</div>';
+}
+
+function onToolResult(data) {
+  console.log("[Checkout] onToolResult received:", JSON.stringify(data));
+  if (!data) return;
+
+  // Handle payment result (from pay tool, if still used)
+  if (data.payment_result) {
+    var r = data.payment_result;
+    console.log("[Checkout] Payment result:", JSON.stringify(r));
+    showResult(r);
+    return;
+  }
+
+  if (data.items) items = data.items;
+  if (data.embed) {
+    embedConfig = data.embed;
+    console.log("[Checkout] embedConfig set:", JSON.stringify({
+      gr4vy_id: embedConfig.gr4vy_id,
+      environment: embedConfig.environment,
+      buyer_id: embedConfig.buyer_id,
+      amount: embedConfig.amount,
+      currency: embedConfig.currency,
+      country: embedConfig.country,
+      merchant_account_id: embedConfig.merchant_account_id,
+      tokenLength: embedConfig.token ? embedConfig.token.length : 0
+    }));
+  }
+  console.log("[Checkout] items count:", items.length, "embedConfig present:", !!embedConfig);
+  render();
+}
+
+// MCP Apps bridge
+window.addEventListener("message", function(ev) {
+  if (ev.source !== window.parent) return;
+  var msg = ev.data;
+  if (!msg || msg.jsonrpc !== "2.0") return;
+  if (msg.method === "ui/notifications/tool-result") {
+    onToolResult(msg.params && msg.params.structuredContent);
+  }
+});
+
+function checkOpenAI() {
+  if (window.openai && window.openai.toolOutput) {
+    onToolResult(window.openai.toolOutput);
+  } else {
+    setTimeout(checkOpenAI, 100);
+  }
+}
+checkOpenAI();
+</script>
+</body>
+</html>
