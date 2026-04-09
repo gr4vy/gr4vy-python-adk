@@ -1,0 +1,14 @@
+[project]
+name = "agentic-plantly"
+version = "0.1.0"
+description = "Plantly MCP Server - A plant shop"
+requires-python = ">=3.10"
+dependencies = [
+    "fastmcp>=2.0.0",
+    "gr4vy>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "google-cloud-firestore>=2.0.0",
+]
+
+[project.scripts]
+plantly = "server:main"
