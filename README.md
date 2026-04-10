@@ -12,6 +12,16 @@ A sample agentic e-commerce application that demonstrates how to build an [MCP](
 - **Persistent storage** with Google Cloud Firestore for user data and OAuth state
 - **UI widgets** (HTML) served as MCP resources for rich in-chat rendering
 
+## How it works
+
+This app uses ChatGPT's MCP integration to expose **tools** (actions the model can invoke) and **resources** (HTML widgets rendered inline in the chat).
+
+1. **ChatGPT calls an MCP tool** (e.g. `list_products`) based on the user's message.
+2. **The tool returns structured data** (`structuredContent`) plus metadata pointing to a widget resource URI via `openai/outputTemplate`.
+3. **ChatGPT fetches the widget** — an HTML file registered as an MCP resource with MIME type `text/html+skybridge`.
+4. **The widget renders inline** in the conversation, reading the tool's structured data to display an interactive UI.
+5. **The user interacts with the widget** (browses products, adjusts cart, checks out). The widget communicates back to ChatGPT to trigger new tool calls.
+
 ## Architecture
 
 ```
@@ -103,6 +113,24 @@ docker run -p 8000:8000 --env-file .env adk-python
 **Production (Google Cloud Run):**
 
 On Cloud Run, Firestore credentials are auto-configured via the service account -- no need to set `GOOGLE_APPLICATION_CREDENTIALS`.
+
+## Try it out
+
+Start a conversation with the app enabled and try prompts like:
+
+- "What plants do you have?"
+- "Show me something low-maintenance"
+- "Add the Monstera to my cart"
+- "Show my cart"
+- "I'd like to checkout"
+
+## Tech stack
+
+- **Server**: Python 3.10+, [FastMCP](https://github.com/jlowin/fastmcp)
+- **Payments**: [Gr4vy](https://gr4vy.com) Embed + gr4vy SDK
+- **Auth**: Google OAuth 2.0
+- **Database**: Google Cloud Firestore
+- **Widgets**: Self-contained HTML files served as MCP resources
 
 ## Project structure
 
