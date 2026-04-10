@@ -2,7 +2,7 @@
 
 A sample agentic e-commerce application that demonstrates how to build an [MCP](https://modelcontextprotocol.io/) server that integrates with AI agents like ChatGPT. Users can browse products, manage a cart, and complete purchases through natural language conversation.
 
-> **Learn more:** Check out our [full guide on building agentic applications](#) for a step-by-step walkthrough.
+> **Learn more:** Check out our full guide on building agentic applications for a step-by-step walkthrough. *(Link coming soon)*
 
 ## What this demonstrates
 
@@ -46,7 +46,7 @@ The server exposes MCP **tools** that the AI agent can call:
 
    ```bash
    git clone <repo-url>
-   cd sample-agentic-python
+   cd gr4vy-python-adk
    ```
 
 2. **Install dependencies:**
@@ -72,6 +72,7 @@ The server exposes MCP **tools** that the AI agent can call:
    | `GR4VY_ID` | Gr4vy account ID |
    | `GR4VY_PRIVATE_KEY` | Gr4vy private key |
    | `GR4VY_MERCHANT_ACCOUNT_ID` | Gr4vy merchant account ID |
+   | `FIRESTORE_PROJECT` | Google Cloud project ID for Firestore |
    | `HOST` | Server bind address (default: `0.0.0.0`) |
    | `PORT` | Server port (default: `8000`) |
 
@@ -122,4 +123,4 @@ On Cloud Run, Firestore credentials are auto-configured via the service account 
 
 ## License
 
-See [LICENSE](LICENSE) for details.
+This project is licensed under the [MIT License](LICENSE).
