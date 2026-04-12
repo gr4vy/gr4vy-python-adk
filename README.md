@@ -2,7 +2,7 @@
 
 A sample agentic e-commerce application that demonstrates how to build an [MCP](https://modelcontextprotocol.io/) server that integrates with AI agents like ChatGPT. Users can browse products, manage a cart, and complete purchases through natural language conversation.
 
-> **Learn more:** Check out our full guide on building agentic applications for a step-by-step walkthrough. *(Link coming soon)*
+> **Learn more:** Check out [our full guide](http://docs.gr4vy.com/guides/payments/adk/overview) on building agentic applications for a step-by-step walkthrough. *(Link coming soon)*
 
 ## What this demonstrates
 
