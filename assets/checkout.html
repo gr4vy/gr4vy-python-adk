@@ -215,7 +215,8 @@ function initEmbed() {
     buyerId: options.buyerId,
     merchantAccountId: options.merchantAccountId,
     tokenLength: options.token ? options.token.length : 0,
-    cartItems: options.cartItems
+    cartItems: options.cartItems,
+    compactPaymentOptions: true
   }));
 
   var instance = gr4vy.setup(options);
